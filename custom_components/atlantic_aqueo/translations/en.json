@@ -1,0 +1,137 @@
+{
+  "title": "Atlantic Aquéo",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to Cozytouch",
+        "description": "Use the account containing your Aquéo 200 L. Radiators remain managed by Overkiz.",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
+      },
+      "device": {
+        "title": "Select a tank",
+        "description": "Only wall-mounted Aquéo 200 L devices (model 391) appear here. Controls are off by default.",
+        "data": {
+          "device_id": "Water heater"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect the water heater",
+        "description": "Enter your Cozytouch credentials for this tank.",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach Cozytouch. Please try again later.",
+      "invalid_auth": "Check your email and password.",
+      "rate_limited": "Too many requests. Please wait a few minutes."
+    },
+    "abort": {
+      "no_tank": "No wall-mounted Aquéo 200 L (Cozytouch model 391) found.",
+      "wrong_account": "The original tank does not belong to this account.",
+      "already_configured": "This tank is already configured.",
+      "reauth_successful": "Reconnected successfully."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Water heater controls",
+        "description": "Controls depend on what the tank reports. Account-wide away mode is excluded.",
+        "data": {
+          "allow_control": "Enable mode and Boost controls"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "reserve": {
+        "name": "Hot water remaining"
+      },
+      "showers": {
+        "name": "Showers remaining"
+      },
+      "target": {
+        "name": "Setpoint"
+      },
+      "top": {
+        "name": "Top temperature"
+      },
+      "middle": {
+        "name": "Middle temperature"
+      },
+      "average": {
+        "name": "Average temperature"
+      },
+      "bottom": {
+        "name": "Bottom temperature"
+      },
+      "cold": {
+        "name": "Inlet temperature"
+      },
+      "wifi": {
+        "name": "Wi-Fi signal"
+      },
+      "v40": {
+        "name": "Water available at 40 °C"
+      },
+      "v40_max": {
+        "name": "Capacity at 40 °C"
+      },
+      "energy": {
+        "name": "Energy consumed"
+      },
+      "power": {
+        "name": "Estimated power"
+      },
+      "mode": {
+        "name": "Active mode",
+        "state": {
+          "manual": "Manual",
+          "eco_plus": "Eco+",
+          "program": "Schedule"
+        }
+      }
+    },
+    "binary_sensor": {
+      "heating": {
+        "name": "Heating"
+      },
+      "offpeak": {
+        "name": "Off-peak hours"
+      },
+      "boosting": {
+        "name": "Boost active"
+      }
+    },
+    "switch": {
+      "boost": {
+        "name": "Boost"
+      }
+    },
+    "select": {
+      "program": {
+        "name": "Tank mode",
+        "state": {
+          "manual": "Manual",
+          "eco_plus": "Eco+",
+          "program": "Schedule"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "blocked": {
+      "message": "Control disabled or unsupported by this water heater."
+    },
+    "unconfirmed": {
+      "message": "Command not confirmed. Check Cozytouch before trying again."
+    }
+  }
+}

@@ -1,0 +1,34 @@
+blueprint:
+  name: Aquéo • Réserve d’eau chaude basse
+  description: Déclenche ton action au passage sous le seuil pendant cinq minutes.
+  domain: automation
+  input:
+    reserve:
+      name: Eau chaude restante (%)
+      description: Choisis la réserve en pourcentage du ballon.
+      selector:
+        entity:
+          filter:
+            - integration: atlantic_aqueo
+              domain: sensor
+    threshold:
+      name: Seuil
+      default: 25
+      selector:
+        number:
+          min: 5
+          max: 95
+          step: 5
+          unit_of_measurement: "%"
+    notification:
+      name: Action à effectuer
+      description: Choisis par exemple une notification sur ton téléphone.
+      selector:
+        action: {}
+mode: single
+triggers:
+  - trigger: numeric_state
+    entity_id: !input reserve
+    below: !input threshold
+    for: "00:05:00"
+actions: !input notification

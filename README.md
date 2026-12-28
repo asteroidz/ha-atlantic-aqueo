@@ -1,0 +1,73 @@
+![Atlantic Aquéo • Wi-Fi • 200 L](docs/banner.svg)
+
+# Atlantic Aquéo pour Home Assistant
+
+[![Ajouter à HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=asteroidz&repository=ha-atlantic-aqueo&category=integration)
+[![Configurer dans Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=atlantic_aqueo)
+
+**Combien de douches reste-t-il avant la prochaine chauffe ?** Cette intégration affiche les mesures que Cozytouch transmet pour l’Aquéo vertical mural 200 L, référence **154117**, modèle réseau **391**. Elle utilise le Wi-Fi du ballon et le cloud Atlantic. La première connexion se fait en lecture seule.
+
+Version **0.1.0 expérimentale** · Interface française et anglaise · Tests avec réponses simulées · Aucun essai sur ballon physique à ce stade.
+
+## Installation
+
+Home Assistant **2026.2** ou plus récent et un ballon déjà visible dans l’application Cozytouch sont nécessaires.
+
+1. Dans HACS, ouvre **⋮ → Dépôts personnalisés** et ajoute `https://github.com/asteroidz/ha-atlantic-aqueo` comme **Intégration**. Le premier bouton ci-dessus ouvre ce formulaire lorsque le dépôt est public.
+2. Télécharge **Atlantic Aquéo** et redémarre Home Assistant.
+3. Dans **Paramètres → Appareils et services → Ajouter une intégration**, recherche **Atlantic Aquéo**. Saisis tes identifiants Cozytouch dans Home Assistant, puis sélectionne le ballon.
+4. Ouvre la fiche de l’appareil et compare les valeurs avec Cozytouch. Les mesures se rafraîchissent toutes les deux minutes.
+
+**Installation manuelle** · Décompresse le projet et copie uniquement le dossier `custom_components/atlantic_aqueo` dans le dossier `custom_components` de ta configuration. Vérifie que le fichier `/config/custom_components/atlantic_aqueo/manifest.json` existe puis reprends à l’étape 2 pour le redémarrage, sans téléchargement HACS.
+
+**Tu utilises déjà Overkiz ?** Garde-le installé avec tes radiateurs. Le domaine `atlantic_aqueo` est indépendant. Home Assistant charge Overkiz comme dépendance pour réutiliser sa version de la bibliothèque pyoverkiz et ses paramètres de connexion Atlantic. Les appels Magellan utilisent une session logique séparée. Aucun fichier de `cozytouch` ou d’`overkiz` n’est remplacé.
+
+## Entités selon les données disponibles
+
+| Usage | Données du ballon | Identifiants Cozytouch |
+| --- | --- | --- |
+| Préparer les douches | Réserve en %, douches restantes, litres disponibles à 40 °C et capacité à 40 °C | 271, 293, 268, 270 |
+| Suivre la chauffe | Chauffe active, heures creuses, Boost actif, mode en cours | 256, 283, 165, 87 |
+| Consulter les températures | Consigne, bas, milieu, haut, moyenne et arrivée d’eau | 231, 264, 265, 266, 267, 280 |
+| Suivre l’électricité | Puissance estimée en W et un compteur en kWh | 278 et premier compteur déclaré parmi 298, 45, 60, 46 |
+| Vérifier le réseau | Signal Wi-Fi en dB | 179 |
+
+Les litres à 40 °C représentent le volume d’eau mitigée. Il peut dépasser les 200 L de la cuve. L’intégration n’invente aucune mesure quand une sonde manque. Pour le tableau de bord **Énergie**, vérifie d’abord que le compteur augmente comme prévu et correspond au ballon dans Cozytouch. Le compteur est converti de Wh en kWh. L’intégration ne lit aucun total à l’échelle du logement.
+
+### Pilotage facultatif
+
+Dans **Configurer**, active le pilotage si les valeurs concordent. Vérifie le résultat de la première commande dans Cozytouch. Un changement de mode peut modifier les horaires de chauffe.
+
+- **Mode** permet de choisir Manuel, Éco+ ou Programmation selon les modes disponibles. La programmation existante reste gérée dans Cozytouch.
+- **Boost** envoie Marche ou Arrêt si le ballon expose la commande binaire attendue.
+- Chaque commande vérifie l’appareil choisi, son modèle et la fonction demandée. Elle attend la réponse d’exécution du cloud avant de relire l’état. Le cloud peut encore afficher l’ancienne valeur pendant un cycle.
+- L’absence globale, les consignes en écriture et les commandes de radiateurs sont exclues.
+
+## Une alerte quand la réserve descend
+
+Le [modèle d’automatisation](blueprints/reserve_basse.yaml) propose une alerte réglable, avec un seuil initial de 25 % pendant cinq minutes. Il n’active jamais la chauffe de lui-même. [Importer le modèle après publication](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fasteroidz%2Fha-atlantic-aqueo%2Fblob%2Fmain%2Fblueprints%2Freserve_basse.yaml).
+
+Choisis le capteur **Eau chaude restante** et une action, par exemple une notification sur ton téléphone. Tu peux aussi copier le fichier dans `/config/blueprints/automation/atlantic_aqueo/` et recharger les automatisations. Ce modèle est fourni séparément du composant HACS.
+
+## Dépannage et confidentialité
+
+- **Aucun appareil détecté** — Vérifie le compte dans l’application. Les Aquéo 150 L, les modèles sur socle et les radiateurs sont volontairement filtrés. Si le cloud identifie différemment ton appareil, le nom seul ne suffit pas à l’autoriser.
+- **Capteur absent** — Laisse le ballon se reconnecter au Wi-Fi, puis recharge l’intégration pour découvrir les nouvelles mesures. Un capteur indisponible ne signifie pas que la réserve est vide.
+- **Commande non confirmée** — Vérifie d’abord l’application. Une commande dont la réponse a expiré peut avoir abouti. Elle n’est jamais renvoyée automatiquement.
+- **Connexion** — Les identifiants Cozytouch sont stockés dans l’entrée de configuration Home Assistant pour renouveler la session. Protège cette configuration et ses sauvegardes. Une réponse de découverte peut inclure tous les appareils du compte. L’intégration filtre cette réponse localement.
+- **Signaler un souci** — Depuis la fiche de l’intégration, télécharge les diagnostics. Le fichier contient uniquement le modèle, les numéros de capacités et les indicateurs de connexion et de pilotage. Relis-le avant partage. Ne joins jamais de sauvegarde HA, de journal complet ni d’identifiants.
+- **Retirer le composant** — Supprime l’entrée Atlantic Aquéo, puis le téléchargement HACS ou le dossier `atlantic_aqueo` et redémarre. Les entrées Overkiz restent en place.
+
+## Développement
+
+Tests hors ligne avec Python 3.13 et Home Assistant 2026.2.3. Depuis la racine, dans un environnement virtuel vide, exécute les commandes suivantes.
+
+```sh
+python -m pip install -r requirements-test.txt
+python -m pytest -q
+ruff check . && ruff format --check .
+```
+
+Le projet utilise [pyoverkiz](https://github.com/iMicknl/python-overkiz-api) via l’intégration native. Le protocole et les numéros de capacités s’appuient sur les observations du projet communautaire [gduteil/cozytouch](https://github.com/gduteil/cozytouch), notamment [son catalogue](https://github.com/gduteil/cozytouch/blob/main/custom_components/cozytouch/model_catalogue.py) et [ses tables de capacités](https://github.com/gduteil/cozytouch/blob/main/custom_components/cozytouch/capability_table.py). Le code de cette intégration est une implémentation indépendante sous licence MIT.
+
+Projet communautaire sans affiliation avec Atlantic. L’API utilisée peut évoluer à tout moment.

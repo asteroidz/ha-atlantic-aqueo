@@ -1,0 +1,137 @@
+{
+  "title": "Atlantic Aquéo",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connexion à Cozytouch",
+        "description": "Utilise le compte qui contient ton Aquéo 200 L. Les radiateurs resteront gérés par Overkiz.",
+        "data": {
+          "username": "Adresse e-mail",
+          "password": "Mot de passe"
+        }
+      },
+      "device": {
+        "title": "Choisis le ballon",
+        "description": "Seuls les Aquéo 200 L muraux (modèle 391) sont proposés. Le pilotage est désactivé par défaut.",
+        "data": {
+          "device_id": "Chauffe-eau"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnecter le ballon",
+        "description": "Saisis les identifiants du compte Cozytouch associé au ballon.",
+        "data": {
+          "username": "Adresse e-mail",
+          "password": "Mot de passe"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cozytouch est inaccessible. Réessaie plus tard.",
+      "invalid_auth": "Vérifie ton adresse e-mail et ton mot de passe.",
+      "rate_limited": "Cozytouch limite les requêtes. Attends quelques minutes."
+    },
+    "abort": {
+      "no_tank": "Aucun Aquéo mural 200 L (modèle Cozytouch 391) sur ce compte.",
+      "wrong_account": "Le ballon d’origine est absent de ce compte.",
+      "already_configured": "Ce ballon est déjà configuré.",
+      "reauth_successful": "Connexion rétablie."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Commandes du ballon",
+        "description": "Les commandes disponibles dépendent du ballon. La fonction absence globale reste exclue.",
+        "data": {
+          "allow_control": "Autoriser le changement de mode et le Boost"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "reserve": {
+        "name": "Eau chaude restante"
+      },
+      "showers": {
+        "name": "Douches restantes"
+      },
+      "target": {
+        "name": "Consigne"
+      },
+      "top": {
+        "name": "Température haute"
+      },
+      "middle": {
+        "name": "Température centrale"
+      },
+      "average": {
+        "name": "Température moyenne"
+      },
+      "bottom": {
+        "name": "Température basse"
+      },
+      "cold": {
+        "name": "Température d’arrivée"
+      },
+      "wifi": {
+        "name": "Signal Wi-Fi"
+      },
+      "v40": {
+        "name": "Eau disponible à 40 °C"
+      },
+      "v40_max": {
+        "name": "Capacité à 40 °C"
+      },
+      "energy": {
+        "name": "Énergie consommée"
+      },
+      "power": {
+        "name": "Puissance estimée"
+      },
+      "mode": {
+        "name": "Mode actif",
+        "state": {
+          "manual": "Manuel",
+          "eco_plus": "Éco+",
+          "program": "Programmation"
+        }
+      }
+    },
+    "binary_sensor": {
+      "heating": {
+        "name": "Chauffe"
+      },
+      "offpeak": {
+        "name": "Heures creuses"
+      },
+      "boosting": {
+        "name": "Boost actif"
+      }
+    },
+    "switch": {
+      "boost": {
+        "name": "Boost"
+      }
+    },
+    "select": {
+      "program": {
+        "name": "Mode du ballon",
+        "state": {
+          "manual": "Manuel",
+          "eco_plus": "Éco+",
+          "program": "Programmation"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "blocked": {
+      "message": "Commande désactivée ou non prise en charge par ce ballon."
+    },
+    "unconfirmed": {
+      "message": "Commande non confirmée. Vérifie son état dans Cozytouch avant de réessayer."
+    }
+  }
+}

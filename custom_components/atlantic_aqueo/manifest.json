@@ -1,0 +1,13 @@
+{
+  "domain": "atlantic_aqueo",
+  "name": "Atlantic Aquéo",
+  "codeowners": ["@asteroidz"],
+  "config_flow": true,
+  "dependencies": ["overkiz"],
+  "documentation": "https://github.com/asteroidz/ha-atlantic-aqueo",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/asteroidz/ha-atlantic-aqueo/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
