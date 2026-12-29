@@ -7,9 +7,15 @@
 
 **Combien de douches reste-t-il avant la prochaine chauffe ?** Cette intégration affiche les mesures que Cozytouch transmet pour l’Aquéo vertical mural 200 L, référence **154117**, modèle réseau **391**. Elle utilise le Wi-Fi du ballon et le cloud Atlantic. La première connexion se fait en lecture seule.
 
-Version **0.4.1 expérimentale** · Interface française et anglaise · Tests avec réponses simulées · Lecture confirmée sur un appareil en v0.1.0. Les nouveautés de la v0.4.1 restent à valider sur matériel.
+Version **0.5.0 expérimentale** · Interface française et anglaise · Tests avec réponses simulées · Lecture confirmée sur un appareil en v0.1.0. Les nouveautés de la v0.5.0 restent à valider sur matériel.
 
-## Plages personnalisées · 0.4.1
+## Planning dans la carte
+
+Après mise à jour, redémarre Home Assistant et recharge la page sans cache. Déplie **Plages personnalisées**. La colonne en surbrillance indique le jour courant et le trait orange indique l’heure du serveur Home Assistant. Vérifie que le fuseau de Home Assistant correspond au ballon. La couleur indique une plage horaire, pas la consommation réelle. Une colonne avec ? signifie que les données manquent.
+
+La carte affiche le début ou la fin de la plage et le délai correspondant en mode personnalisé, même en Éco+. Elle tient compte des plages contiguës à minuit. Les autres modes montrent les créneaux mémorisés sans supposer leur activation. Pour modifier les horaires, utilise Cozytouch. Le ballon publie les attributs schedule_mode et weekly_slots (lundi à dimanche, minutes depuis minuit). Ces horaires peuvent être enregistrés dans l’historique Home Assistant. Ne partage pas de diagnostic public.
+
+## Plages personnalisées · 0.5.0
 
 Laisse le ballon en Éco+ avec les horaires habituels. Après un relevé réussi, ouvre la fiche du ballon et choisis **Télécharger les diagnostics**. Dans le JSON, vérifie que `data.poll_ok` et `data.online` valent true. Le bloc `data.schedule_raw` reprend les valeurs disponibles au dernier relevé, sans nouvelle requête ni écriture. Les clés 87 et 230 renseignent les modes. Les séries 237 à 243 et 245 à 251 permettent de comparer les programmes hebdomadaires et créneaux. Le format reste à confirmer. Une clé absente ne signifie pas que le jour est libre.
 
@@ -28,7 +34,7 @@ Home Assistant **2026.2** ou plus récent et un ballon déjà visible dans l’a
 
 **Tu utilises déjà Overkiz ?** Garde-le installé avec tes radiateurs. Le domaine `atlantic_aqueo` est indépendant. Home Assistant charge Overkiz comme dépendance pour réutiliser sa version de la bibliothèque pyoverkiz et ses paramètres de connexion Atlantic. Les appels Magellan utilisent une session logique séparée. Aucun fichier de `cozytouch` ou d’`overkiz` n’est remplacé.
 
-## Carte Atlantic Aquéo · v0.4.1
+## Carte Atlantic Aquéo · v0.5.0
 
 La carte est livrée dans le composant. Conserve ton entrée, mets à jour via HACS, redémarre Home Assistant et actualise complètement la page ou relance l’application. Aucune dépendance Mushroom ni seconde installation HACS.
 
@@ -47,9 +53,9 @@ La cuve représente les trois températures. La jauge indique le pourcentage d�
 
 Les boutons suivent les options de pilotage et les modes déclarés par le ballon. Ils envoient des commandes réelles. Après une commande, la carte attend les états de Home Assistant pour afficher le changement. Les entités liées sont listées dans l’attribut `aqueo_entities` du ballon.
 
-**Carte introuvable** — Vérifie que le composant 0.4.1 a démarré, puis recharge le navigateur sans cache. La ressource servie automatiquement est `/atlantic_aqueo/atlantic-aqueo-card.js?v=0.4.1`. Si le chargement automatique échoue et que cette adresse renvoie bien le JavaScript, ajoute-la comme module JavaScript dans les ressources du tableau de bord. N’installe pas deux copies.
+**Carte introuvable** — Vérifie que le composant 0.5.0 a démarré, puis recharge le navigateur sans cache. La ressource servie automatiquement est `/atlantic_aqueo/atlantic-aqueo-card.js?v=0.5.0`. Si le chargement automatique échoue et que cette adresse renvoie bien le JavaScript, ajoute-la comme module JavaScript dans les ressources du tableau de bord. N’installe pas deux copies.
 
-## Consigne manuelle · v0.4.1
+## Consigne manuelle · v0.5.0
 
 Active le pilotage dans Configurer. Sélectionne Manuel et attends sa confirmation. Sur la carte en °C, choisis une valeur entre 50 et 65 °C, par pas de 1 °C, puis appuie sur **Appliquer**. Les limites 253 et 252 peuvent réduire cette plage. L’entité water_heater accepte aussi l’action water_heater.set_temperature en Manuel. Le capteur Consigne reste informatif.
 

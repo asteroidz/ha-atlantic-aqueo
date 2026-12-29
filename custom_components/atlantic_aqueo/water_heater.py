@@ -11,6 +11,7 @@ from .api import number
 from .const import DOMAIN, MODES
 from .coordinator import Entity
 from .estimates import mean, temperature
+from .schedule import schedule
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -65,6 +66,7 @@ class Heater(Entity, WaterHeaterEntity):
             val = number(self.coordinator.data.caps.get(cap))
             if val is not None and 0 <= val <= 100:
                 attrs[key] = val
+        attrs.update(schedule(self.coordinator.data.caps))
         return attrs
 
     @property

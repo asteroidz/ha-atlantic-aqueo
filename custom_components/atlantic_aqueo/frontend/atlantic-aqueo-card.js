@@ -46,6 +46,19 @@ summary{cursor:pointer;line-height:28px}details .row{font-weight:400}
 #setting output{color:var(--accent);font-weight:700;font-size:17px}
 #setting button{background:var(--accent);color:var(--card-background-color,#fff);width:100%;margin-top:8px}
 #setting button:disabled{opacity:.52}
+#planning{border-top:1px solid var(--line);padding-top:10px}
+#period{font-size:13px;font-weight:650;color:var(--accent);margin-top:8px}
+#grid{display:grid;grid-template-columns:30px repeat(7,1fr);gap:4px;height:176px;margin:36px 0 16px;position:relative;font-size:11px}
+.column,.axis{position:relative}
+.column{background:repeating-linear-gradient(to bottom,var(--well) 0 calc(25% - 1px),var(--line) calc(25% - 1px) 25%);border-radius:5px;text-align:center}
+.column b{position:absolute;top:-23px;left:0;right:0;font-weight:500}
+.today{outline:2px solid var(--accent)}.today b{color:var(--accent);font-weight:bold}
+.block{position:absolute;left:0;right:0;background:#60a9e3;border-radius:4px}
+.today .block{background:var(--accent)}
+.axis span{position:absolute;transform:translateY(-50%)}
+.now{position:absolute;left:32px;right:0;height:2px;background:#fb794a}
+.now:before{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:inherit}
+.missing{line-height:176px}
 </style>
 <ha-card>
 <header><div class="brand"><div class="logo"><ha-icon icon="mdi:water-boiler"></ha-icon></div><div><strong id="title"></strong><small id="room"></small></div></div><div class="chip" id="status"></div></header>
@@ -83,6 +96,8 @@ summary{cursor:pointer;line-height:28px}details .row{font-weight:400}
 <button id="apply">Appliquer</button>
 </section>
 <div id="note" role="status"></div>
+<details id="planning" hidden><summary>Plages personnalisées</summary>
+<div id="period"></div><div id="grid"></div><div id="today"></div><small id="zone"></small></details>
 <details><summary>Énergie et mesures</summary>
 <div class="row">Électricité cumulée estimée <b id="energy"></b></div>
 <div class="row">Chaleur stockée estimée <b id="stored"></b></div>
@@ -134,6 +149,70 @@ class AqueoCard extends HTMLElement {
     this.pending=null;this.config=config;
     this.render();
   }
+  connectedCallback(){
+    clearInterval(this.tick);
+    this.tick=setInterval(()=>this.week(),15000);
+    this.week();
+  }
+  disconnectedCallback(){clearInterval(this.tick);clearTimeout(this.timer)}
+  week(now=Date.now()){
+    if(!this.h||!this.config)return;
+    const entity=this.h.states[this.config.entity],a=entity?.attributes;
+    const days=a?.weekly_slots, panel=this.$("planning");
+    const valid=Array.isArray(days)&&days.length===7&&entity.state!=="unavailable";
+    if(!valid){panel.hidden=true;this.weekKey=null;return}
+    panel.hidden=false;
+    const zone=this.h.config?.time_zone||"UTC";
+    const key=JSON.stringify([days,a.schedule_mode,zone,Math.floor(now/60000)]);
+    if(this.weekKey===key)return;
+    this.weekKey=key;
+    const clock=new Intl.DateTimeFormat("en-GB",{timeZone:zone,weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+    const local=ms=>{
+      const v=Object.fromEntries(clock.formatToParts(ms).map(p=>[p.type,p.value]));
+      return [["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(v.weekday),60*Number(v.hour)+Number(v.minute)];
+    };
+    const [day,minute]=local(now);
+    const names=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+    const two=n=>String(n).padStart(2,"0"),time=m=>two(Math.floor(m/60))+":"+two(m%60);
+    const active=(d,m)=>days[d]?.some(([s,e])=>s<=m&&m<e);
+    const layout=this.$("grid");layout.replaceChildren();
+    const add=(parent,tag,cls,label="")=>{
+      const el=document.createElement(tag);el.className=cls;el.textContent=label;parent.append(el);return el;
+    };
+    const axis=add(layout,"div","axis");
+    for(let i=0;i<=24;i+=6)add(axis,"span","",two(i)+"h").style.top=i/24*100+"%";
+    const describe=d=>days[d]?.map(([s,e])=>time(s)+" – "+time(e)).join(" · ")??"Données indisponibles";
+    days.forEach((slots,d)=>{
+      const col=add(layout,"div","column"+(day===d?" today":""));
+      col.title=names[d]+" · "+(describe(d)||"Aucune plage");
+      col.setAttribute("aria-label",col.title);
+      add(col,"b","",names[d]);
+      if(!slots)add(col,"span","missing","?");
+      else for(const [s,e] of slots){
+        const block=add(col,"div","block");
+        block.style.top=s/14.4+"%";block.style.height=(e-s)/14.4+"%";
+      }
+    });
+    add(layout,"div","now").style.top=minute/14.4+"%";
+    const on=active(day,minute);
+    let status=({continuous:"Chauffe autorisée en permanence",off_peak:"Gestion par heures creuses",unknown:"Mode horaire inconnu"})[a.schedule_mode]||"Planning incomplet";
+    if(a.schedule_mode==="custom"&&on!==undefined){
+      status=on?"Dans la plage":"Hors plage";
+      // Walk actual elapsed minutes, including the repeated or skipped local hour.
+      const base=Math.floor(now/60000);
+      for(let n=1;n<=8*1440;n++){
+        const [d,m]=local((base+n)*60000),next=active(d,m);
+        if(next===undefined)break;
+        if(next!==on){
+          status+=(on?" · Fin ":" · Début ")+(day!==d||n>=1440?names[d]+" ":"")+time(m)+" (dans "+Math.floor(n/60)+" h "+two(n%60)+")";
+          break;
+        }
+      }
+    }
+    this.$("period").textContent=status;
+    this.$("today").textContent="Aujourd’hui · "+(describe(day)||"Aucune plage");
+    this.$("zone").textContent=(a.schedule_mode==="custom"?"Plages autorisées":"Plages mémorisées")+" · "+zone;
+  }
   set hass(h){this.h=h;this.render()}
   entity(key){
     const id=this.links[key], data=this.h.states[id];
@@ -145,6 +224,7 @@ class AqueoCard extends HTMLElement {
   }
   render(){
     if(!this.h||!this.config)return;
+    this.week();
     const h=this.h,id=this.config.entity,tank=h.states[id],a=tank?.attributes||{};
     const ready=!!a.aqueo_entities&&tank.state!=="unavailable";
     this.links=ready?a.aqueo_entities:{};

@@ -430,3 +430,35 @@ def test_no_schedule_commands():
     tank = discover(setup({87: "3", 230: "1", 245: "22:00"}))[23]
     assert not tank.accepts(245, "00:00")
     assert not tank.accepts(230, "0")
+
+
+def test_week():
+    from custom_components.atlantic_aqueo.schedule import schedule
+
+    data = schedule(
+        {
+            87: 3,
+            230: "1",
+            245: "[[0,120],[120,180],[0,0]]",
+            246: [],
+            251: [[1380, 1440]],
+        }
+    )
+    assert data["weekly_slots"] == [
+        [[0, 180]],
+        [],
+        None,
+        None,
+        None,
+        None,
+        [[1380, 1440]],
+    ]
+    assert data["schedule_mode"] == "custom"
+    assert schedule({87: 3}) == {}
+
+
+def test_invalid_slots():
+    from custom_components.atlantic_aqueo.schedule import day_slots
+
+    for v in [None, "error", [[1300, 10]], [[0, 1450]], [[1, True]], [[2]], {}]:
+        assert day_slots(v) is None

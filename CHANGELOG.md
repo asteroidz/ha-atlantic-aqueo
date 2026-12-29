@@ -1,5 +1,9 @@
 # Historique
 
+## 0.5.0 · Planning hebdomadaire en lecture seule
+
+- Grille sur sept jours, repère horaire et délai avant le prochain changement de plage.
+
 ## 0.4.1 · Diagnostic des plages personnalisées
 
 - Export ciblé en lecture seule des champs horaires du ballon sélectionné. Ne pas publier le diagnostic.
