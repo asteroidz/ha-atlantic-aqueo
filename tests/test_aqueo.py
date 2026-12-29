@@ -322,6 +322,10 @@ async def test_morning(hass, enable_custom_integrations):
         assert hass.states.get(entity("binary_sensor", "heating")).state == "off"
         heater = entity("water_heater", "tank")
         assert hass.states.get(heater).state == "eco_plus"
+        attrs = hass.states.get(heater).attributes
+        assert attrs["aqueo_entities"]["top"] == entity("sensor", "top")
+        assert attrs["aqueo_control"] is True
+        assert "manual" in attrs["operation_list"]
         await hass.services.async_call(
             "water_heater",
             "set_operation_mode",

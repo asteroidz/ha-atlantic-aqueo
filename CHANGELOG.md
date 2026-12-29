@@ -1,5 +1,11 @@
 # Historique
 
+## 0.3.0 · Carte Lovelace intégrée
+
+- Enregistrement du module avec Home Assistant, sélection visuelle du ballon et découverte des entités associées.
+- Affichage mobile, clair et sombre, trois sondes, animation de chauffe, réserve et détail énergétique.
+- Pilotage du Boost et des modes selon les autorisations de l’intégration.
+
 ## 0.2.0 · Suivi de la chauffe
 
 - Moyenne locale des trois sondes, mesure Atlantic conservée en diagnostic.

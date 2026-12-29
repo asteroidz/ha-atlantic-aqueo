@@ -7,7 +7,7 @@
 
 **Combien de douches reste-t-il avant la prochaine chauffe ?** Cette intégration affiche les mesures que Cozytouch transmet pour l’Aquéo vertical mural 200 L, référence **154117**, modèle réseau **391**. Elle utilise le Wi-Fi du ballon et le cloud Atlantic. La première connexion se fait en lecture seule.
 
-Version **0.2.0 expérimentale** · Interface française et anglaise · Tests avec réponses simulées · Lecture confirmée sur un appareil en v0.1.0. Les nouveautés de la v0.2.0 restent à valider sur matériel.
+Version **0.3.0 expérimentale** · Interface française et anglaise · Tests avec réponses simulées · Lecture confirmée sur un appareil en v0.1.0. Les nouveautés de la v0.3.0 restent à valider sur matériel.
 
 ## Installation
 
@@ -21,6 +21,27 @@ Home Assistant **2026.2** ou plus récent et un ballon déjà visible dans l’a
 **Installation manuelle** · Décompresse le projet et copie uniquement le dossier `custom_components/atlantic_aqueo` dans le dossier `custom_components` de ta configuration. Vérifie que le fichier `/config/custom_components/atlantic_aqueo/manifest.json` existe puis reprends à l’étape 2 pour le redémarrage, sans téléchargement HACS.
 
 **Tu utilises déjà Overkiz ?** Garde-le installé avec tes radiateurs. Le domaine `atlantic_aqueo` est indépendant. Home Assistant charge Overkiz comme dépendance pour réutiliser sa version de la bibliothèque pyoverkiz et ses paramètres de connexion Atlantic. Les appels Magellan utilisent une session logique séparée. Aucun fichier de `cozytouch` ou d’`overkiz` n’est remplacé.
+
+## Carte Atlantic Aquéo · v0.3.0
+
+La carte est livrée dans le composant. Conserve ton entrée, mets à jour via HACS, redémarre Home Assistant et actualise complètement la page ou relance l’application. Aucune dépendance Mushroom ni seconde installation HACS.
+
+1. Ouvre ton tableau de bord en modification et choisis **Ajouter une carte**.
+2. Cherche **Atlantic Aquéo**, sélectionne ton chauffe-eau et enregistre. Si plusieurs ballons sont présents, vérifie le choix avant de tester le Boost.
+3. Pour personnaliser le titre ou la pièce, utilise l’éditeur de code. Remplace l’identifiant ci-dessous par celui de ton entité chauffe-eau. La pièce est récupérée automatiquement si tu omets `room`.
+
+```yaml
+type: custom:atlantic-aqueo-card
+entity: water_heater.atlantic_aqueo_200_l_ballon
+name: Atlantic Aquéo
+room: Salle de bain
+```
+
+La cuve représente les trois températures. La jauge indique le pourcentage d’eau chaude disponible. La section **Énergie et mesures** affiche le cumul électrique depuis la mise en service du capteur et la chaleur stockée. Une donnée absente est affichée par un tiret.
+
+Les boutons suivent les options de pilotage et les modes déclarés par le ballon. Ils envoient des commandes réelles. Après une commande, la carte attend les états de Home Assistant pour afficher le changement. Les entités liées sont listées dans l’attribut `aqueo_entities` du ballon.
+
+**Carte introuvable** — Vérifie que le composant 0.3.0 a démarré, puis recharge le navigateur sans cache. La ressource servie automatiquement est `/atlantic_aqueo/atlantic-aqueo-card.js?v=0.3.0`. Si le chargement automatique échoue et que cette adresse renvoie bien le JavaScript, ajoute-la comme module JavaScript dans les ressources du tableau de bord. N’installe pas deux copies.
 
 ## Entités selon les données disponibles
 

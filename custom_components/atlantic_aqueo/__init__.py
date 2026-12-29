@@ -1,8 +1,43 @@
 """Atlantic Aquéo for Home Assistant."""
 
-from homeassistant.const import Platform
+from pathlib import Path
+
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.const import EVENT_COMPONENT_LOADED, Platform
+from homeassistant.core import callback
 
 from .coordinator import Coordinator
+
+URL = "/atlantic_aqueo/atlantic-aqueo-card.js"
+
+
+async def async_setup(hass, config):
+    """Serve the bundled module once per HA process."""
+    if not hasattr(hass, "http"):
+        return True
+    path = Path(__file__).parent / "frontend" / "atlantic-aqueo-card.js"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(URL, str(path), False)]
+    )
+
+    @callback
+    def register():
+        from homeassistant.components.frontend import add_extra_js_url
+
+        add_extra_js_url(hass, URL + "?v=0.3.0")
+
+    @callback
+    def on_load(event):
+        if event.data.get("component") == "frontend":
+            remove()
+            register()
+
+    if "frontend" in hass.config.components:
+        register()
+    else:
+        remove = hass.bus.async_listen(EVENT_COMPONENT_LOADED, on_load)
+    return True
+
 
 PLATFORMS = [
     Platform.SENSOR,
@@ -17,7 +52,8 @@ async def async_setup_entry(hass, entry):
     coordinator = Coordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS[:-1])
+    await hass.config_entries.async_forward_entry_setups(entry, [Platform.WATER_HEATER])
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True
 

@@ -1,0 +1,187 @@
+/** Atlantic Aquéo · standalone Lovelace card */
+const TAG = "atlantic-aqueo-card";
+const modes = {manual:"Manuel",eco_plus:"Éco+",program:"Programme"};
+const page = `
+<style>
+:host{display:block;container-type:inline-size}
+*{box-sizing:border-box}
+ha-card{display:block;--fg:var(--primary-text-color,#102941);--soft:var(--secondary-text-color,#536b81);--accent:light-dark(#007b79,#62e3cf);--line:var(--divider-color,#dce6ee);--well:color-mix(in srgb,var(--fg) 6%,transparent);color:var(--fg);background:var(--ha-card-background,var(--card-background-color,#fff));font:14px var(--primary-font-family,system-ui),sans-serif;padding:clamp(13px,5cqw,25px);border-radius:24px;overflow:hidden}
+header,.brand,.row,.tiles,.tabs,button,.stat{display:flex;align-items:center;justify-content:space-between;gap:8px}
+strong{font-size:clamp(14px,4cqw,19px);letter-spacing:-.4px}
+small{display:block;color:var(--soft);font-size:12px;margin:3px 0}
+.logo{display:grid;place-items:center;background:#102e49;color:#61ecd9;width:39px;height:39px;border-radius:13px}
+ha-icon{--mdc-icon-size:19px;color:var(--accent)}
+.logo ha-icon{color:inherit;--mdc-icon-size:26px}
+.chip{display:flex;align-items:center;gap:5px;font-weight:600;font-size:12px;color:var(--accent);border-radius:22px;padding:7px 10px;background:color-mix(in srgb,currentColor 11%,transparent)}
+.chip:before{content:'';background:currentColor;width:7px;height:7px;border-radius:50%}
+.hot .chip,#boost[aria-pressed=true]{color:light-dark(#ac4517,#ffb77f);background:color-mix(in srgb,currentColor 15%,transparent)}
+.hero{display:grid;grid-template-columns:52% 48%;align-items:center;padding:16px 0}
+svg{display:block;width:100%;max-height:270px;fill:var(--fg)}
+.info{padding-left:6%}.label{text-transform:uppercase;letter-spacing:1px;color:var(--soft);font-size:10px;font-weight:700}
+.big{font-size:clamp(40px,14cqw,68px);font-weight:680;line-height:1.19;letter-spacing:-2px}
+.big span{font-size:.52em;color:var(--accent);margin-left:4px}
+.track{background:var(--line);height:7px;border-radius:8px;margin:9px 0 15px;overflow:hidden}
+#fill{height:100%;background:linear-gradient(90deg,#159ecc,#12c6ac);border-radius:8px;transition:width .4s}
+.stat{justify-content:start;gap:7px;margin:10px 0;color:var(--soft);font-size:13px}
+.stat b,details b{color:var(--fg)}
+.tiles{padding:16px 0;border-block:1px solid var(--line);gap:0}
+.tiles div{text-align:center;flex:1;border-right:1px solid var(--line)}
+.tiles div:last-child{border:0}.tiles b{font-size:clamp(14px,4cqw,18px);letter-spacing:-.35px}
+.row{margin:14px 0 9px;font-weight:600;font-size:13px}
+button{color:inherit;background:transparent;border:0;font:inherit;cursor:pointer;font-weight:600;min-height:40px;border-radius:11px;padding:7px 12px;justify-content:center}
+button:hover:enabled{color:var(--accent)}button:disabled{cursor:default;opacity:.55}
+button[aria-pressed=true]{opacity:1}.tabs,#boost{background:var(--well)}
+.tabs{padding:4px;gap:2px;border-radius:14px}
+.tabs button{padding:4px 0;flex:1;font-size:13px}
+.tabs [aria-pressed=true]{color:var(--accent);background:var(--card-background-color,#fff);box-shadow:0 1px 5px #0e32451c}
+details,#note{margin-top:12px;color:var(--soft);font-size:13px}
+summary{cursor:pointer;line-height:28px}details .row{font-weight:400}
+#note:empty{display:none}
+#steam{display:none}.hot #steam{display:block}.hot #steam circle{animation:bubble 3s ease-in infinite;opacity:0}.hot #steam circle:nth-child(2n){animation-delay:-1s}.hot #steam circle:nth-child(3n){animation-delay:-2s}@keyframes bubble{0%{opacity:0;transform:translateY(0)}30%{opacity:.8}100%{opacity:0;transform:translateY(-148px)}}
+@container(max-width:370px){.stat{font-size:12px;gap:4px}.stat ha-icon{display:none}.chip{font-size:11px;padding:6px}.logo{width:32px;height:32px}.tabs button{font-size:12px}.info{padding-left:2%}.brand{gap:5px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<ha-card>
+<header><div class="brand"><div class="logo"><ha-icon icon="mdi:water-boiler"></ha-icon></div><div><strong id="title"></strong><small id="room"></small></div></div><div class="chip" id="status"></div></header>
+<div class="hero">
+<svg viewBox="0 0 202 240" role="img" aria-label="Températures des sondes haute, centrale et basse">
+<defs>
+<linearGradient id="steel"><stop stop-color="#98aec1"/><stop offset=".18" stop-color="#f6fbff"/><stop offset=".55" stop-color="#e4ecf1"/><stop offset=".88" stop-color="#b6c8d6"/><stop offset="1" stop-color="#8ba3b7"/></linearGradient>
+<linearGradient id="heat" x2="0" y2="1"><stop id="s0"/><stop id="s1" offset=".5"/><stop id="s2" offset="1"/></linearGradient>
+<linearGradient id="shine"><stop stop-color="#02304b" stop-opacity=".18"/><stop offset=".22" stop-color="white" stop-opacity=".22"/><stop offset=".68" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#18314b" stop-opacity=".21"/></linearGradient>
+<clipPath id="window"><rect x="17" y="21" width="100" height="183" rx="33"/></clipPath></defs>
+<ellipse cx="67" cy="229" rx="55" ry="5" fill="#597c96" opacity=".14"/>
+<path d="M45 209v16M88 209v16" stroke="#7993a9" stroke-width="10"/><path d="M45 217v4" stroke="#f47550" stroke-width="13"/><path d="M88 217v4" stroke="#239ce4" stroke-width="13"/>
+<rect x="7" y="10" width="120" height="204" rx="42" fill="url(#steel)" stroke="#97afbf"/>
+<g clip-path="url(#window)"><rect x="17" y="21" width="100" height="183" fill="url(#heat)"/>
+<g fill="white" opacity=".15"><path d="M15 74q23-7 50 0t55-1v135H15Z"/><path d="M15 144q23 7 50 0t55 1v65H15Z"/></g>
+<rect x="17" y="21" width="100" height="183" fill="url(#shine)"/>
+<g id="steam" fill="#fff"><circle cx="42" cy="182" r="3"/><circle cx="51" cy="193" r="4"/><circle cx="85" cy="182" r="2"/><circle cx="76" cy="188" r="3"/><circle cx="65" cy="179" r="2"/></g>
+<path d="M29 54v89" stroke="white" stroke-width="3" opacity=".35"/>
+<path d="M47 196v-18q0-9 7-9t7 9v5q0 7 6 7t6-7v-5q0-9 7-9t7 9v18" stroke="#fff" stroke-width="3" fill="none" opacity=".85"/></g>
+<g stroke="currentColor" opacity=".45"><path d="M98 54h39M98 112h39M98 170h39"/></g>
+<g fill="#20354c" stroke="white" stroke-width="2"><circle cx="98" cy="54" r="4"/><circle cx="98" cy="112" r="4"/><circle cx="98" cy="170" r="4"/></g>
+<g font-size="12" font-weight="650"><text id="t0" x="143" y="58"/><text id="t1" x="143" y="116"/><text id="t2" x="143" y="174"/></g></svg>
+<div class="info"><div class="label">Eau chaude</div><div class="big"><b id="pct"></b><span>%</span></div><div class="track"><div id="fill"></div></div>
+<div class="stat"><ha-icon icon="mdi:shower-head"></ha-icon><b id="showers"></b></div>
+<div class="stat"><ha-icon icon="mdi:water-outline"></ha-icon><span><b id="litres"></b> à 40 °C</span></div>
+<div class="stat"><ha-icon icon="mdi:clock-outline"></ha-icon><span id="eta"></span></div></div></div>
+<div class="tiles"><div><small>Moyenne</small><b id="avg"></b></div><div><small>Consigne</small><b id="target"></b></div><div><small>Puissance</small><b id="power"></b></div></div>
+<div class="row">Mode de chauffe<button id="boost"><ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span id="blabel">Boost</span></button></div>
+<div class="tabs"><button id="manual">Manuel</button><button id="eco_plus">Éco+</button><button id="program">Programme</button></div>
+<div id="note" role="status"></div>
+<details><summary>Énergie et mesures</summary>
+<div class="row">Électricité cumulée estimée <b id="energy"></b></div>
+<div class="row">Chaleur stockée estimée <b id="stored"></b></div>
+<div class="row">Arrivée d’eau froide <b id="cold"></b></div>
+<div class="row">Moyenne Atlantic <b id="average"></b></div>
+<div class="row">Capacité à 40 °C <b id="capacity"></b></div></details>
+</ha-card>`;
+const fmt=(n,d=0,u="")=>n==null?"—":n.toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d})+u;
+class AqueoEditor extends HTMLElement {
+  setConfig(config){this.config=config;this.draw()}
+  set hass(hass){this.h=hass;this.draw()}
+  draw(){
+    if(!this.h||!this.config)return;
+    const ids=Object.keys(this.h.states).filter(k=>k.startsWith("water_heater.")&&this.h.states[k].attributes.aqueo_entities);
+    const signature=JSON.stringify([ids,this.config]);
+    if(this.signature===signature)return;
+    this.signature=signature;
+    const label=document.createElement("label"),select=document.createElement("select");
+    label.textContent="Chauffe-eau Aquéo";
+    select.style.cssText="display:block;width:100%;margin:12px 0;padding:12px;border-radius:8px;color:var(--primary-text-color);background:var(--card-background-color)";
+    select.add(new Option(ids.length?"Choisir un ballon":"Aucun Aquéo disponible",""));
+    for(const id of ids)select.add(new Option(this.h.states[id].attributes.friendly_name+" · "+id,id));
+    select.value=this.config.entity;
+    select.onchange=()=>{
+      if(!select.value)return;
+      this.config={...this.config,entity:select.value};
+      this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:this.config},bubbles:true,composed:true}));
+    };
+    label.append(select);this.replaceChildren(label);
+  }
+}
+if(!customElements.get(TAG+"-editor"))customElements.define(TAG+"-editor",AqueoEditor);
+class AqueoCard extends HTMLElement {
+  static getConfigElement(){return document.createElement(TAG+"-editor")}
+  static getStubConfig(hass){
+    return {entity:Object.keys(hass.states).find(k=>k.startsWith("water_heater.")&&hass.states[k].attributes.aqueo_entities)||"water_heater.a_remplacer"};
+  }
+  constructor(){
+    super();
+    this.attachShadow({mode:"open"}).innerHTML=page;
+    this.$=k=>this.shadowRoot.getElementById(k);
+    for(const key of [...Object.keys(modes),"boost"])this.$(key).onclick=()=>this.action(key);
+  }
+  getCardSize(){return 10}
+  setConfig(config){
+    if(!config.entity?.startsWith("water_heater."))throw Error("Choisis une entité water_heater de l’intégration Atlantic Aquéo.");
+    this.config=config;
+    this.render();
+  }
+  set hass(h){this.h=h;this.render()}
+  entity(key){
+    const id=this.links[key], data=this.h.states[id];
+    if(!id||!data||["unknown","unavailable",""].includes(data.state))return null;
+    const registry=this.h.entities;
+    if(registry?.[id]?.device_id && registry[this.config.entity]?.device_id &&
+       registry[id].device_id!==registry[this.config.entity].device_id)return null;
+    return data;
+  }
+  render(){
+    if(!this.h||!this.config)return;
+    const h=this.h,id=this.config.entity,tank=h.states[id],a=tank?.attributes||{};
+    const ready=!!a.aqueo_entities&&tank.state!=="unavailable";
+    this.links=ready?a.aqueo_entities:{};
+    const val=k=>this.entity(k)?.state;
+    const num=k=>{const n=parseFloat(val(k));return Number.isFinite(n)?n:null};
+    const measure=(k,d=1)=>fmt(num(k),d," "+(this.entity(k)?.attributes.unit_of_measurement||"°C"));
+    const put=(k,v)=>{if(this.$(k).textContent!==v)this.$(k).textContent=v};
+    const card=this.shadowRoot.querySelector("ha-card");
+    card.style.colorScheme=h.themes?.darkMode?"dark":"light";
+    const area=h.entities?.[id]?.area_id||h.devices?.[h.entities?.[id]?.device_id]?.area_id;
+    put("title",this.config.name||"Atlantic Aquéo");
+    put("room",[this.config.room??h.areas?.[area]?.name,"200 L"].filter(Boolean).join(" · "));
+    const heat=val("heating"),hot=heat==="on",mins=num("remaining");
+    card.classList.toggle("hot",hot);
+    put("status",hot?"En chauffe":heat==="off"?"En veille":"Indisponible");
+    for(const [i,k] of ["top","middle","bottom"].entries()){
+      const n=num(k),t=this.entity(k)?.attributes.unit_of_measurement==="°F"?(n-32)/1.8:n;
+      this.$("s"+i).setAttribute("stop-color",n===null?"#9aaebf":"hsl("+Math.max(12,Math.min(210,203-(t-29)*5.35))+" 87% 60%)");
+      put("t"+i,measure(k));
+    }
+    const reserve=num("reserve"),count=num("showers");
+    put("pct",fmt(reserve));this.$("fill").style.width=(reserve??0)+"%";
+    put("showers",fmt(count)+(count>1?" douches":" douche"));
+    put("litres",measure("v40",0));put("capacity",measure("v40_max",0));
+    put("eta",!heat?"Durée inconnue":!hot?"Chauffe arrêtée":mins==null?"En chauffe":"≈ "+Math.floor(mins/60)+" h "+String(Math.round(mins%60)).padStart(2,"0"));
+    for(const [k,v,d] of [["avg","probe_mean",1],["cold","cold",1],["average","average",1],["target","target",1],["power","power",0],["stored","stored",2],["energy","estimated_energy",2]])put(k,measure(v,d));
+    const control=ready&&a.aqueo_control===true&&!this.busy;
+    const boost=val("boost")??val("boosting");
+    put("blabel",boost==="on"?"Boost actif":"Boost");
+    this.$("boost").setAttribute("aria-pressed",boost==="on");
+    this.$("boost").disabled=!control||!["on","off"].includes(val("boost"))||!this.links.boost?.startsWith("switch.");
+    const current=val("mode")||tank?.state;
+    for(const key of Object.keys(modes)){
+      this.$(key).setAttribute("aria-pressed",current===key);
+      this.$(key).disabled=!control||current===key||!(a.supported_features&2)||!a.operation_list?.includes(key);
+    }
+    put("note",!ready?"Vérifie le ballon et la version de l’intégration.":!a.aqueo_control?"Lecture seule · Pilotage désactivé":this.message||"");
+  }
+  async action(key){
+    if(this.busy||this.$(key).disabled)return;
+    const id=this.config.entity,target=this.links.boost,active=this.entity("boost")?.state==="on";
+    this.busy=true;this.message="Commande en cours…";this.render();
+    try{
+      if(key==="boost")await this.h.callService("switch",active?"turn_off":"turn_on",{entity_id:target});
+      else await this.h.callService("water_heater","set_operation_mode",{entity_id:id,operation_mode:key});
+      this.message="Commande envoyée · Actualisation en cours";
+    }catch{this.message="Commande non confirmée. Vérifie Cozytouch."}
+    finally{this.busy=false;this.render();clearTimeout(this.timer);this.timer=setTimeout(()=>{this.message="";this.render()},8000)}
+  }
+}
+if(!customElements.get(TAG)){
+  customElements.define(TAG,AqueoCard);
+  window.customCards=window.customCards||[];
+  window.customCards.push({type:TAG,name:"Atlantic Aquéo",description:"Réserve, températures et pilotage du ballon 200 L",preview:true});
+}

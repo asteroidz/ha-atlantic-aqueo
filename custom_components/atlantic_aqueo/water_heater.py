@@ -4,9 +4,10 @@ from homeassistant.components.water_heater import (
     WaterHeaterEntity,
     WaterHeaterEntityFeature,
 )
+from homeassistant.helpers import entity_registry as er
 
 from .api import number
-from .const import MODES
+from .const import DOMAIN, MODES
 from .coordinator import Entity
 from .estimates import mean, temperature
 
@@ -19,6 +20,24 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 class Heater(Entity, WaterHeaterEntity):
     _attr_temperature_unit = "°C"
+
+    @property
+    def extra_state_attributes(self):
+        registry = er.async_get(self.hass)
+        links = {}
+        for platform, keys in {
+            "sensor": "top middle bottom probe_mean target power remaining reserve showers v40 v40_max estimated_energy stored cold average mode",
+            "binary_sensor": "heating boosting",
+            "switch": "boost",
+            "select": "program",
+        }.items():
+            for key in keys.split():
+                eid = registry.async_get_entity_id(
+                    platform, DOMAIN, f"{self.coordinator.uid}_{key}"
+                )
+                if eid:
+                    links[key] = eid
+        return {"aqueo_entities": links, "aqueo_control": self.coordinator.control}
 
     @property
     def supported_features(self):
