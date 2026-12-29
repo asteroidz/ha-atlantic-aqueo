@@ -39,7 +39,7 @@ async def async_setup(hass, config):
     def register():
         from homeassistant.components.frontend import add_extra_js_url
 
-        add_extra_js_url(hass, URL + "?v=0.6.0")
+        add_extra_js_url(hass, URL + "?v=0.7.0")
 
     @callback
     def on_load(event):

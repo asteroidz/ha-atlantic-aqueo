@@ -40,12 +40,7 @@ summary{cursor:pointer;line-height:28px}details .row{font-weight:400}
 #steam{display:none}.hot #steam{display:block}.hot #steam circle{animation:bubble 3s ease-in infinite;opacity:0}.hot #steam circle:nth-child(2n){animation-delay:-1s}.hot #steam circle:nth-child(3n){animation-delay:-2s}@keyframes bubble{0%{opacity:0;transform:translateY(0)}30%{opacity:.8}100%{opacity:0;transform:translateY(-148px)}}
 @container(max-width:370px){.stat{font-size:12px;gap:4px}.stat ha-icon{display:none}.chip{font-size:11px;padding:6px}.logo{width:32px;height:32px}.tabs button{font-size:12px}.info{padding-left:2%}.brand{gap:5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#setting{margin-top:14px;padding:12px;background:var(--well);border-radius:14px}
-#setting .row{margin:0 0 6px;flex-wrap:wrap}
-#setting input{width:100%;margin:5px 0;height:26px;accent-color:var(--accent)}
-#setting output{color:var(--accent);font-weight:700;font-size:17px}
-#setting button{background:var(--accent);color:var(--card-background-color,#fff);width:100%;margin-top:8px}
-#setting button:disabled{opacity:.52}
+
 #planning{border-top:1px solid var(--line);padding-top:10px}
 #period{font-size:13px;font-weight:650;color:var(--accent);margin-top:8px}
 #grid{display:grid;grid-template-columns:30px repeat(7,1fr);gap:4px;height:176px;margin:36px 0 16px;position:relative;font-size:11px}
@@ -73,6 +68,13 @@ details .history{min-height:34px;margin:2px 0}
 #planning [hidden]{display:none}
 #validation,#resultDay{font-size:13px;margin:6px 0}
 #dayForm .row{margin:4px 0}
+.row[hidden]{display:none}
+#hours,#dest,#presets{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:9px 0}
+#dest{grid-template-columns:repeat(7,1fr)}
+#presets{grid-template-columns:repeat(3,1fr)}
+#dayForm :is(#hours,#dest,#presets) button{padding:4px 0;min-width:0;font-size:12px;min-height:34px}
+#dayForm button[aria-pressed=true]{background:var(--accent);color:var(--card-background-color,#fff)}
+#hours button[aria-pressed=mixed]{box-shadow:inset 0 -4px var(--accent)}
 </style>
 <ha-card>
 <header><div class="brand"><div class="logo"><ha-icon icon="mdi:water-boiler"></ha-icon></div><div><strong id="title"></strong><small id="room"></small></div></div><div class="chip" id="status"></div></header>
@@ -102,25 +104,25 @@ details .history{min-height:34px;margin:2px 0}
 <div class="tiles"><div><small>Moyenne</small><b id="avg"></b></div><div><small>Consigne</small><b id="target"></b></div><div><small>Puissance</small><b id="power"></b></div></div>
 <div class="row"><span id="modeHistory">Mode de chauffe</span><button id="boost"><ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span id="blabel">Boost</span></button></div>
 <div class="tabs"><button id="manual">Manuel</button><button id="eco_plus">Éco+</button><button id="program">Programme</button></div>
-<section id="setting" hidden>
-<label class="row" for="slider">Consigne manuelle <output id="choice"></output></label>
-<input type="range" min="50" max="65" step="1" id="slider">
-<div class="row"><small id="lower"></small><small id="higher"></small></div>
 <small id="percent"></small>
-<button id="apply">Appliquer</button>
-</section>
 <div id="note" role="status"></div>
 <details id="planning" hidden><summary>Plages personnalisées</summary>
 <div id="period"></div><div id="grid"></div><div id="today"></div><small id="zone"></small>
 <button id="editDay" hidden>Modifier les plages</button>
 <fieldset id="dayForm" hidden>
-<label>Jour à modifier<select id="weekday"></select></label>
+<label>Jour modèle<select id="weekday"></select></label>
 <small>Début → fin · par pas de 15 min</small>
+<details><summary>Modifier heure par heure</summary><small>Touche une heure pour la remplir ou la vider. Trait coloré = heure partielle.</small><div id="hours"></div></details>
 <div id="slots"></div><div id="validation" role="status"></div>
 <div class="row"><button id="addSlot">+ Plage</button><button id="cancelDay">Annuler</button></div>
+<small>Appliquer aux jours sélectionnés</small><div id="dest"></div><div id="presets"></div>
 <button id="saveDay">Enregistrer</button>
 </fieldset><div id="resultDay" role="status"></div></details>
 <details><summary>Énergie et mesures</summary>
+<div class="row">Historique de la consigne <b id="targetHistory"></b></div>
+<div class="row">Électricité du jour <b id="daily"></b></div>
+<div class="row">Chauffe du jour <b id="minutes"></b></div>
+<div class="row" hidden>Coût estimé du jour <b id="cost"></b></div>
 <div class="row">Électricité cumulée estimée <b id="energy"></b></div>
 <div class="row">Chaleur stockée estimée <b id="stored"></b></div>
 <div class="row">Arrivée d’eau froide <b id="cold"></b></div>
@@ -148,7 +150,18 @@ class AqueoEditor extends HTMLElement {
       this.config={...this.config,entity:select.value};
       this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:this.config},bubbles:true,composed:true}));
     };
-    label.append(select);this.replaceChildren(label);
+    const price=document.createElement("input"),rate=document.createElement("label");
+    rate.textContent="Tarif fixe en €/kWh (facultatif)";
+    Object.assign(price,{type:"number",min:"0",step:"any",value:this.config.price_kwh??""});
+    price.style.cssText=select.style.cssText;
+    price.onchange=()=>{
+      if(!price.reportValidity())return;
+      this.config={...this.config};
+      if(price.value==="")delete this.config.price_kwh;
+      else this.config.price_kwh=price.valueAsNumber;
+      this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:this.config},bubbles:true,composed:true}));
+    };
+    rate.append(price);label.append(select);this.replaceChildren(label,rate);
   }
 }
 if(!customElements.get(TAG+"-editor"))customElements.define(TAG+"-editor",AqueoEditor);
@@ -162,7 +175,7 @@ class AqueoCard extends HTMLElement {
     this.attachShadow({mode:"open"}).innerHTML=page;
     this.$=k=>this.shadowRoot.getElementById(k);
     const keys={
-      avg:"probe_mean",target:"target",power:"power",
+      avg:"probe_mean",target:"tank",targetHistory:"target",daily:"daily_energy",minutes:"daily_minutes",power:"power",
       probe0:"top",probe1:"middle",probe2:"bottom",
       reserveHistory:"reserve",showers:"showers",litres:"v40",eta:"remaining",
       energy:"estimated_energy",stored:"stored",cold:"cold",average:"average",
@@ -186,14 +199,12 @@ class AqueoCard extends HTMLElement {
       return {node,key};
     });
     this.setupSchedule();
-    this.$("slider").oninput=()=>{this.pending=Number(this.$("slider").value);this.render()};
-    this.$("apply").onclick=()=>this.action("apply");
     for(const key of [...Object.keys(modes),"boost"])this.$(key).onclick=()=>this.action(key);
   }
   getCardSize(){return 10}
   setConfig(config){
     if(!config.entity?.startsWith("water_heater."))throw Error("Choisis une entité water_heater de l’intégration Atlantic Aquéo.");
-    this.closeDay();this.pending=null;this.config=config;
+    this.closeDay();this.config=config;
     this.render();
   }
   setupSchedule(){
@@ -206,17 +217,48 @@ class AqueoCard extends HTMLElement {
     el("addSlot").onclick=()=>{
       this.draft.push([0,0]);this.drawSlots();
     };
+    const button=(parent,text,fn)=>{
+      const b=document.createElement("button");
+      b.textContent=text;b.onclick=fn;el(parent).append(b);return b;
+    };
+    names.forEach((name,i)=>{
+      const b=button("dest",name.slice(0,2),()=>{
+        if(this.selected.has(i))this.selected.delete(i);else this.selected.add(i);
+        this.checkDay();
+      });
+      b.title=name;
+    });
+    for(const [text,days] of [["Lun–Ven",[0,1,2,3,4]],["Week-end",[5,6]],["7 jours",[0,1,2,3,4,5,6]]]){
+      button("presets",text,()=>{this.selected=new Set(days);this.checkDay()});
+    }
+    for(let i=0;i<24;i++){
+      const start=i*60,end=start+60;
+      const b=button("hours",i+"h",()=>{
+        const filled=b.getAttribute("aria-pressed")==="true";
+        const ranges=[];
+        for(let t=0;t<1440;t+=15){
+          if(t>=start&&t<end?filled:!this.draft.some(([x,y])=>x<=t&&t<y))continue;
+          if(ranges.at(-1)?.[1]===t)ranges.at(-1)[1]+=15;
+          else ranges.push([t,t+15]);
+        }
+        this.draft=ranges;this.drawSlots();
+      });
+    }
     el("saveDay").onclick=async()=>{
       if(!this.checkDay()||this.saving)return;
-      const day=Number(el("weekday").value),entity_id=this.config.entity;
-      const slots=this.draft.map(pair=>pair.slice()),expected=this.expected;
+      const entity_id=this.config.entity,queue=this.queue,week=this.snapshot;
+      const slots=this.draft.map(pair=>pair.slice()).sort((a,b)=>a[0]-b[0]);
+      const done=[];
       this.saving=true;this.checkDay();
-      el("resultDay").textContent="Vérification dans Cozytouch…";
       try{
-        await this.h.callService("atlantic_aqueo","set_day_schedule",{entity_id,day:day+1,slots,expected});
-        el("resultDay").textContent=names[day]+" · Horaires confirmés par Cozytouch.";
+        for(const day of queue){
+          el("resultDay").textContent="Vérification · "+names[day];
+          await this.h.callService("atlantic_aqueo","set_day_schedule",{entity_id,day:day+1,slots,expected:week[day]});
+          done.push(names[day]);
+        }
+        el("resultDay").textContent="Confirmé · "+done.join(", ");
       }catch{
-        el("resultDay").textContent="Modification non confirmée. Vérifie les horaires dans Cozytouch avant de réessayer.";
+        el("resultDay").textContent="Arrêt · Vérifie "+names[queue[done.length]]+" dans Cozytouch. Déjà confirmé · "+(done.join(", ")||"aucun jour");
       }finally{this.saving=false;this.closeDay()}
     };
   }
@@ -230,6 +272,8 @@ class AqueoCard extends HTMLElement {
     const raw=this.sourceDays[i];
     this.$("resultDay").textContent="";
     this.$("editDay").hidden=true;this.$("dayForm").hidden=false;
+    this.snapshot=structuredClone(this.sourceDays);
+    this.selected=new Set([i]);
     this.expected=raw;
     this.draft=(raw||[]).map(pair=>pair.slice());
     this.drawSlots();
@@ -262,13 +306,21 @@ class AqueoCard extends HTMLElement {
     const sorted=this.draft.slice().sort((a,b)=>a[0]-b[0]);
     const total=sorted.reduce((t,[s,e])=>t+e-s,0);
     const duration=m=>Math.floor(m/60)+" h "+String(m%60).padStart(2,"0");
-    const error=!this.expected?"Journée indisponible":sorted.some(([s,e])=>e<=s||s%15||e%15)?"La fin doit suivre le début. Coupe à minuit si nécessaire.":sorted.some(([s],i)=>i&&s<sorted[i-1][1])?"Les plages se chevauchent.":total<480?"Il manque "+duration(480-total)+" pour atteindre 8 h.":"";
+    const error=sorted.length>3?"Trois plages maximum":!this.expected?"Journée indisponible":sorted.some(([s,e])=>e<=s||s%15||e%15)?"La fin doit suivre le début. Coupe à minuit si nécessaire.":sorted.some(([s],i)=>i&&s<sorted[i-1][1])?"Les plages se chevauchent.":total<480?"Il manque "+duration(480-total)+" pour atteindre 8 h.":"";
     this.$("validation").textContent=error||duration(total)+" sur la journée · minimum 8 h";
     this.$("validation").style.color=error?"var(--orange, #df6934)":"var(--accent)";
     this.$("dayForm").disabled=!!this.saving;
     this.$("addSlot").disabled=!this.expected||sorted.length>=3;
-    this.$("saveDay").textContent="Enregistrer · "+this.$("weekday").selectedOptions[0].text;
-    const ok=this.canEdit&&!error&&!this.saving&&JSON.stringify(sorted)!==JSON.stringify(this.expected);
+    Array.from(this.$("hours").children).forEach((b,i)=>{
+      const n=sorted.reduce((sum,[x,y])=>sum+Math.max(0,Math.min(y,i*60+60)-Math.max(x,i*60)),0);
+      b.setAttribute("aria-pressed",n===60?"true":n?"mixed":"false");
+      b.disabled=!this.expected||sorted.some(([x,y])=>y<=x);
+    });
+    Array.from(this.$("dest").children).forEach((b,i)=>b.setAttribute("aria-pressed",this.selected.has(i)));
+    this.queue=[...this.selected].filter(i=>JSON.stringify(sorted)!==JSON.stringify(this.snapshot[i]));
+    const missing=this.queue.some(i=>!this.snapshot[i]);
+    this.$("saveDay").textContent=missing?"Jour indisponible":this.queue.length?"Enregistrer · "+this.queue.length+" j":"Aucune modification";
+    const ok=this.canEdit&&!error&&!this.saving&&!missing&&this.queue.length>0;
     this.$("saveDay").disabled=!ok;
     return ok;
   }
@@ -343,6 +395,7 @@ class AqueoCard extends HTMLElement {
   }
   set hass(h){this.h=h;this.render()}
   historyId(key){
+    if(key==="tank")return this.h.states[this.config.entity]?this.config.entity:null;
     const id=this.links?.[key];
     if(!id||!this.h.states[id]||!/^(binary_)?sensor[.]/.test(id))return null;
     const reg=this.h.entities,device=reg?.[this.config.entity]?.device_id;
@@ -356,7 +409,7 @@ class AqueoCard extends HTMLElement {
         for(const name of ["role","tabindex","aria-label","title"])node.removeAttribute(name);
         continue;
       }
-      const label="Voir l’historique · "+(this.h.states[id].attributes.friendly_name||id);
+      const label=key==="tank"?"Ouvrir la fiche Ballon":"Voir l’historique · "+(this.h.states[id].attributes.friendly_name||id);
       node.setAttribute("role","button");
       node.setAttribute("tabindex","0");
       node.setAttribute("title",label);
@@ -410,18 +463,13 @@ class AqueoCard extends HTMLElement {
       this.$(key).setAttribute("aria-pressed",current===key);
       this.$(key).disabled=!control||current===key||!(a.supported_features&2)||!a.operation_list?.includes(key);
     }
-    const slider=this.$("slider"), unit=h.config?.unit_system?.temperature||"°C";
-    const manual=ready&&tank.state==="manual";
-    this.$("setting").hidden=!manual;
-    const enabled=manual&&control&&!!(a.supported_features&1)&&Number.isFinite(a.temperature)&&unit==="°C";
-    const baseline=JSON.stringify([id,manual,a.temperature,a.min_temp,a.max_temp,a.aqueo_control]);
-    if(this.last!==baseline){this.pending=null;this.last=baseline}
-    slider.min=a.min_temp??50;slider.max=a.max_temp??65;slider.disabled=!enabled;
-    slider.value=this.pending??a.temperature??slider.min;
-    put("choice",fmt(this.pending??a.temperature,0," "+unit));
-    put("lower",slider.min+" "+unit);put("higher",slider.max+" "+unit);
-    put("percent",unit!=="°C"?"Utilise la commande native en °F.":Number.isFinite(a.requested_percent)?"Demande Cozytouch enregistrée : "+fmt(a.requested_percent)+" %":"");
-    this.$("apply").disabled=!enabled||this.pending==null||this.pending===a.temperature;
+    put("percent",ready&&tank.state==="manual"&&Number.isFinite(a.requested_percent)?"Demande Cozytouch · "+fmt(a.requested_percent)+" %":"");
+    put("targetHistory",measure("target"));
+    put("daily",measure("daily_energy",3));
+    put("minutes",measure("daily_minutes",0));
+    const rate=this.config.price_kwh,kwh=num("daily_energy");
+    this.$("cost").parentElement.hidden=!(Number.isFinite(rate)&&rate>=0);
+    put("cost",fmt(kwh===null?null:kwh*rate,2," €"));
     this.updateHistory();
     put("note",!ready?"Vérifie le ballon et la version de l’intégration.":!a.aqueo_control?"Lecture seule · Pilotage désactivé":this.message||"");
   }
@@ -430,10 +478,7 @@ class AqueoCard extends HTMLElement {
     const id=this.config.entity,target=this.links.boost,active=this.entity("boost")?.state==="on";
     this.busy=true;this.message="Commande en cours…";this.render();
     try{
-      if(key==="apply"){
-        await this.h.callService("water_heater","set_temperature",{entity_id:id,temperature:this.pending});
-        this.pending=null;
-      }else if(key==="boost")await this.h.callService("switch",active?"turn_off":"turn_on",{entity_id:target});
+      if(key==="boost")await this.h.callService("switch",active?"turn_off":"turn_on",{entity_id:target});
       else await this.h.callService("water_heater","set_operation_mode",{entity_id:id,operation_mode:key});
       this.message="Commande envoyée · Actualisation en cours";
     }catch{this.message="Commande non confirmée. Vérifie Cozytouch."}

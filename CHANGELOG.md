@@ -1,5 +1,11 @@
 # Historique
 
+## 0.7.0 · Fiche Ballon et programmation hebdomadaire
+
+- Consigne ouvre le cadran natif. Historique déplacé dans Énergie et mesures.
+- Édition par heure, ajustement au quart d’heure et copie sur plusieurs jours.
+- Énergie et durée du jour, tarif fixe facultatif et modèle d’alerte pour chauffe prolongée.
+
 ## 0.6.0 · Modification des plages horaires
 
 - Édition par journée, validation côté carte et serveur, contrôle avant et après envoi. Écriture expérimentale.

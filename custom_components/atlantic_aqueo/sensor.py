@@ -7,6 +7,7 @@ from homeassistant.components.sensor import SensorDeviceClass as DC
 from homeassistant.components.sensor import SensorStateClass as SC
 from homeassistant.const import EntityCategory
 from homeassistant.core import callback
+from homeassistant.util import dt as dt_util
 
 from .api import number
 from .const import MODES
@@ -43,6 +44,12 @@ async def async_setup_entry(hass, entry, async_add_entities):
             break
     if 278 in c.data.caps:
         entities.append(Meter(c, "estimated_energy", "mdi:counter"))
+        entities.extend(
+            [
+                Daily(c, "daily_energy", "mdi:flash"),
+                Daily(c, "daily_minutes", "mdi:timer-outline"),
+            ]
+        )
     if 59 in c.data.caps:
         entities.append(
             Reading(c, 59, ("atlantic_counter", "kWh", DC.ENERGY, "mdi:counter"))
@@ -156,3 +163,59 @@ class Meter(Entity, RestoreSensor):
         self.previous = current
         self.last = now
         super()._handle_coordinator_update()
+
+
+class Daily(Meter):
+    """Integrate observed intervals within the local calendar day."""
+
+    def __init__(self, c, key, icon):
+        super().__init__(c, key, icon)
+        self.duration = key == "daily_minutes"
+        if self.duration:
+            self._attr_device_class = DC.DURATION
+            self._attr_native_unit_of_measurement = "min"
+            self._attr_state_class = SC.MEASUREMENT
+            self._attr_suggested_display_precision = 0
+
+    @property
+    def extra_state_attributes(self):
+        return {"local_day": self.day}
+
+    async def async_added_to_hass(self):
+        self.day = dt_util.now().date().isoformat()
+        await super().async_added_to_hass()
+        old = await self.async_get_last_state()
+        data = await self.async_get_last_sensor_data()
+        self.total = 0.0
+        if (
+            old
+            and old.attributes.get("local_day") == self.day
+            and data
+            and data.native_unit_of_measurement == self.native_unit_of_measurement
+        ):
+            self.total = max(0, number(data.native_value) or 0)
+
+    @callback
+    def _handle_coordinator_update(self):
+        now = dt_util.now()
+        day = now.date().isoformat()
+        tick = time.monotonic()
+        elapsed = tick - self.last
+        if self.day != day:
+            self.total = 0.0
+            self.day = day
+        current = watts(self.coordinator.data.caps) if self.available else None
+        if (
+            current is not None
+            and 0 < elapsed <= 300
+            and self.previous
+            and (not self.duration or self.previous >= 100)
+        ):
+            midnight = now.replace(hour=0, minute=0, second=0, microsecond=0, fold=0)
+            seconds = min(elapsed, now.timestamp() - midnight.timestamp())
+            self.total += (
+                seconds / 60 if self.duration else increment(self.previous, seconds)
+            )
+        self.previous = current
+        self.last = tick
+        Entity._handle_coordinator_update(self)

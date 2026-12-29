@@ -335,13 +335,17 @@ async def test_morning(hass, enable_custom_integrations):
         send.assert_awaited_once_with(23, 87, "0")
         fetch.return_value = discover(setup({**MORNING, 278: 2100}))
         with patch("custom_components.atlantic_aqueo.sensor.time") as clock:
-            clock.monotonic.side_effect = [1000, 1120]
+            clock.monotonic.side_effect = [1000] * 3 + [1120] * 3
             await entry.runtime_data.async_refresh()
             await entry.runtime_data.async_refresh()
         assert float(sensor("estimated_energy")) == pytest.approx(0.07)
+        assert float(sensor("daily_energy")) == pytest.approx(0.07)
+        assert float(sensor("daily_minutes")) == pytest.approx(2)
         assert await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
         assert float(sensor("estimated_energy")) == pytest.approx(0.07)
+        assert float(sensor("daily_energy")) == pytest.approx(0.07)
+        assert float(sensor("daily_minutes")) == pytest.approx(2)
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 

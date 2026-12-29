@@ -1,0 +1,29 @@
+blueprint:
+  name: Aquéo • Chauffe prolongée
+  description: Signale une chauffe continue à vérifier. Le délai repart à zéro au redémarrage de HA.
+  domain: automation
+  input:
+    heating:
+      name: État de chauffe
+      selector:
+        entity:
+          filter:
+            - integration: atlantic_aqueo
+              domain: binary_sensor
+    delay:
+      name: Durée de chauffe continue
+      default:
+        hours: 8
+      selector:
+        duration: {}
+    notification:
+      name: Notification à envoyer
+      selector:
+        action: {}
+mode: single
+triggers:
+  - trigger: state
+    entity_id: !input heating
+    to: "on"
+    for: !input delay
+actions: !input notification

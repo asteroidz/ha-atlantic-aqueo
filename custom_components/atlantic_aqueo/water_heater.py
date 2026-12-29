@@ -50,7 +50,7 @@ class Heater(Entity, WaterHeaterEntity):
         registry = er.async_get(self.hass)
         links = {}
         for platform, keys in {
-            "sensor": "top middle bottom probe_mean target power remaining reserve showers v40 v40_max estimated_energy stored cold average mode",
+            "sensor": "top middle bottom probe_mean target power remaining reserve showers v40 v40_max estimated_energy daily_energy daily_minutes stored cold average mode",
             "binary_sensor": "heating boosting",
             "switch": "boost",
             "select": "program",

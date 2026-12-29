@@ -7,7 +7,7 @@
 
 **Combien de douches reste-t-il avant la prochaine chauffe ?** Cette intégration affiche les mesures que Cozytouch transmet pour l’Aquéo vertical mural 200 L, référence **154117**, modèle réseau **391**. Elle utilise le Wi-Fi du ballon et le cloud Atlantic. La première connexion se fait en lecture seule.
 
-Version **0.6.0 expérimentale** · Interface française et anglaise · Tests avec réponses simulées · Lecture confirmée sur un appareil en v0.1.0. Les nouveautés de la v0.6.0 restent à valider sur matériel.
+Version **0.7.0 expérimentale** · Interface française et anglaise · Tests avec réponses simulées · Lecture confirmée sur un appareil en v0.1.0. Les nouveautés de la v0.7.0 restent à valider sur matériel.
 
 ## Modifier les plages · expérimental
 
@@ -15,13 +15,21 @@ Note les horaires actuels dans Cozytouch avant le premier essai. Après redémar
 
 Choisis un jour. Une plage ne franchit pas minuit. Pour programmer une nuit du lundi au mardi, la partie avant minuit appartient au lundi et la partie après minuit au mardi. Chaque journée doit rester à 8 h minimum. Choisis 24:00 pour la fin de journée. Les chevauchements sont refusés. Les plages jointives sont fusionnées. Change de jour uniquement après avoir enregistré, sinon ton brouillon sera perdu.
 
-**Enregistrer** remplace les plages du seul jour sélectionné. Une relecture avant envoi vérifie que le jour n’a pas changé. Une deuxième relecture vérifie le résultat. En cas de doute, vérifie dans Cozytouch avant toute nouvelle tentative. Les tests simulent les écritures. L’acceptation par le serveur Atlantic reste à confirmer.
+Touche **Modifier heure par heure** pour remplir ou vider une heure entière. Les menus permettent ensuite un réglage au quart d’heure. Sélectionne les jours de destination individuellement ou avec Lun–Ven, Week-end ou 7 jours. Le jour modèle est coché au départ. Les raccourcis remplacent la sélection.
+
+**Enregistrer** applique le même programme aux jours sélectionnés qui diffèrent du modèle modifié. Chaque écriture est précédée et suivie d’une vérification. Si une confirmation échoue, les jours déjà traités restent modifiés. Vérifie le jour indiqué dans Cozytouch avant de reprendre.
+
+## Suivi du jour et alerte facultative
+
+Déplie **Énergie et mesures**. Les deux capteurs du jour estiment les kWh et les minutes de chauffe (au moins 100 W) à partir de la puissance remontée. Ils repartent à zéro au premier relevé après minuit local. Les interruptions de plus de cinq minutes sont ignorées. La première journée commence à l’installation. Dans l’éditeur de carte, indique ton tarif fixe TTC en €/kWh ou ajoute `price_kwh: 0.20` en YAML pour afficher le coût estimé hors abonnement. Laisse vide pour le masquer.
+
+Pour signaler une chauffe continue prolongée, copie `blueprints/chauffe_prolongee.yaml` dans `/config/blueprints/automation/atlantic_aqueo/`, recharge les automatisations puis crée une automatisation depuis ce modèle. Choisis le capteur binaire de chauffe, le délai (8 h par défaut) et ton action de notification. Un redémarrage réinitialise le délai. Cette alerte ne commande pas le ballon.
 
 L’action HA `atlantic_aqueo.set_day_schedule` cible le water_heater. Fournis `day` (1 lundi à 7 dimanche), `expected` (valeur du jour dans weekly_slots) et `slots` (nouvelle liste de paires en minutes). La carte prépare ces paramètres automatiquement.
 
 ## Historique des valeurs
 
-Touche une mesure ou son libellé pour ouvrir la fiche native Home Assistant du capteur associé. Sur le dessin, touche une des trois températures. La jauge ouvre la réserve, le badge ouvre l’état de chauffe et le texte Mode de chauffe ouvre le mode. Le curseur et les boutons restent des commandes. Au clavier, utilise Tab puis Entrée ou Espace.
+Touche une mesure ou son libellé pour ouvrir la fiche native Home Assistant du capteur associé. Sur le dessin, touche une des trois températures. La jauge ouvre la réserve, le badge ouvre l’état de chauffe et le texte Mode de chauffe ouvre le mode. La tuile Consigne ouvre la fiche du ballon. Son historique reste accessible dans Énergie et mesures. Au clavier, utilise Tab puis Entrée ou Espace.
 
 Les courbes dépendent des données enregistrées dans Home Assistant. La carte ne recrée pas les données absentes. Après mise à jour, redémarre Home Assistant et actualise la page sans cache.
 
@@ -31,7 +39,7 @@ Après mise à jour, redémarre Home Assistant et recharge la page sans cache. D
 
 La carte affiche le début ou la fin de la plage et le délai correspondant en mode personnalisé, même en Éco+. Elle tient compte des plages contiguës à minuit. Les autres modes montrent les créneaux mémorisés sans supposer leur activation. La modification est disponible pour le profil compatible décrit ci-dessus. Le ballon publie les attributs schedule_mode et weekly_slots (lundi à dimanche, minutes depuis minuit). Ces horaires peuvent être enregistrés dans l’historique Home Assistant. Ne partage pas de diagnostic public.
 
-## Plages personnalisées · 0.6.0
+## Plages personnalisées · 0.7.0
 
 Laisse le ballon en Éco+ avec les horaires habituels. Après un relevé réussi, ouvre la fiche du ballon et choisis **Télécharger les diagnostics**. Dans le JSON, vérifie que `data.poll_ok` et `data.online` valent true. Le bloc `data.schedule_raw` reprend les valeurs disponibles au dernier relevé, sans nouvelle requête ni écriture. Les clés 87 et 230 renseignent les modes. Les séries 237 à 243 et 245 à 251 permettent de comparer les programmes hebdomadaires et créneaux. Le format reste à confirmer. Une clé absente ne signifie pas que le jour est libre.
 
@@ -50,7 +58,7 @@ Home Assistant **2026.2** ou plus récent et un ballon déjà visible dans l’a
 
 **Tu utilises déjà Overkiz ?** Garde-le installé avec tes radiateurs. Le domaine `atlantic_aqueo` est indépendant. Home Assistant charge Overkiz comme dépendance pour réutiliser sa version de la bibliothèque pyoverkiz et ses paramètres de connexion Atlantic. Les appels Magellan utilisent une session logique séparée. Aucun fichier de `cozytouch` ou d’`overkiz` n’est remplacé.
 
-## Carte Atlantic Aquéo · v0.6.0
+## Carte Atlantic Aquéo · v0.7.0
 
 La carte est livrée dans le composant. Conserve ton entrée, mets à jour via HACS, redémarre Home Assistant et actualise complètement la page ou relance l’application. Aucune dépendance Mushroom ni seconde installation HACS.
 
@@ -69,11 +77,11 @@ La cuve représente les trois températures. La jauge indique le pourcentage d�
 
 Les boutons suivent les options de pilotage et les modes déclarés par le ballon. Ils envoient des commandes réelles. Après une commande, la carte attend les états de Home Assistant pour afficher le changement. Les entités liées sont listées dans l’attribut `aqueo_entities` du ballon.
 
-**Carte introuvable** — Vérifie que le composant 0.6.0 a démarré, puis recharge le navigateur sans cache. La ressource servie automatiquement est `/atlantic_aqueo/atlantic-aqueo-card.js?v=0.6.0`. Si le chargement automatique échoue et que cette adresse renvoie bien le JavaScript, ajoute-la comme module JavaScript dans les ressources du tableau de bord. N’installe pas deux copies.
+**Carte introuvable** — Vérifie que le composant 0.7.0 a démarré, puis recharge le navigateur sans cache. La ressource servie automatiquement est `/atlantic_aqueo/atlantic-aqueo-card.js?v=0.7.0`. Si le chargement automatique échoue et que cette adresse renvoie bien le JavaScript, ajoute-la comme module JavaScript dans les ressources du tableau de bord. N’installe pas deux copies.
 
-## Consigne manuelle · v0.6.0
+## Consigne manuelle · v0.7.0
 
-Active le pilotage dans Configurer. Sélectionne Manuel et attends sa confirmation. Sur la carte en °C, choisis une valeur entre 50 et 65 °C, par pas de 1 °C, puis appuie sur **Appliquer**. Les limites 253 et 252 peuvent réduire cette plage. L’entité water_heater accepte aussi l’action water_heater.set_temperature en Manuel. Le capteur Consigne reste informatif.
+Active le pilotage dans Configurer. Sélectionne Manuel et attends sa confirmation. Touche **Consigne** puis règle la cible sur le cadran natif de Home Assistant entre 50 et 65 °C. Cozytouch peut prendre quelques secondes pour actualiser la valeur. Les limites 253 et 252 peuvent réduire cette plage. L’entité water_heater accepte aussi l’action water_heater.set_temperature en Manuel. Le capteur Consigne reste informatif.
 
 La commande expérimentale écrit uniquement la capacité 231. Vérifie le résultat dans Cozytouch après actualisation. Les attributs requested_percent (105907) et applied_percent (105906) reprennent les pourcentages renvoyés par le cloud. Le premier est affiché sur la carte en Manuel. Il ne prédit pas la nouvelle valeur avant confirmation. La réserve restante est distincte.
 

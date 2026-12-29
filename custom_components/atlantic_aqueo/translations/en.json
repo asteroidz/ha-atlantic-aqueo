@@ -107,6 +107,8 @@
       "remaining": {
         "name": "Estimated time remaining while heating"
       },
+      "daily_energy": {"name": "Estimated electricity today"},
+      "daily_minutes": {"name": "Heating time today"},
       "estimated_energy": {
         "name": "Estimated electrical consumption"
       },

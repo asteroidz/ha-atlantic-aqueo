@@ -107,6 +107,8 @@
       "remaining": {
         "name": "Temps restant estimé en chauffe"
       },
+      "daily_energy": {"name": "Électricité estimée du jour"},
+      "daily_minutes": {"name": "Durée de chauffe du jour"},
       "estimated_energy": {
         "name": "Consommation électrique estimée"
       },
