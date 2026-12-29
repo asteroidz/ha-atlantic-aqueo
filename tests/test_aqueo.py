@@ -462,3 +462,92 @@ def test_invalid_slots():
 
     for v in [None, "error", [[1300, 10]], [[0, 1450]], [[1, True]], [[2]], {}]:
         assert day_slots(v) is None
+
+
+PROFILE = {
+    **CAPS,
+    87: "3",
+    230: "1",
+    244: "3",
+    307: "480",
+    330: "15",
+    332: "15",
+    245: "[[0,120],[1080,1440],[0,0]]",
+}
+OLD = [[0, 120], [1080, 1440]]
+NEW = [[0, 240], [1200, 1440]]
+
+
+@pytest.mark.parametrize(
+    "slots",
+    [
+        [[0, 465]],
+        [[0, 360], [300, 480]],
+        [[0, 481]],
+        [[1320, 360]],
+        [[0, 480]] * 4,
+        [],
+        [[0, 1500]],
+    ],
+)
+def test_bad_hours(slots):
+    from custom_components.atlantic_aqueo.schedule import encode_day
+
+    with pytest.raises(ValueError):
+        encode_day(slots)
+
+
+async def test_write_only_monday():
+    s = session_for(TOKEN, (200, setup(PROFILE)), (201, 123), (200, {"state": 3}))
+    with patch(
+        "custom_components.atlantic_aqueo.api.asyncio.sleep", new_callable=AsyncMock
+    ):
+        await Client(s, **CREDS).write_day(23, 1, NEW, OLD)
+    assert s.request.call_args_list[2].kwargs["json"] == {
+        "deviceId": 23,
+        "capabilityId": 245,
+        "value": "[[0,240],[1200,1440],[0,0]]",
+    }
+
+
+@pytest.mark.parametrize(
+    "changes", [{245: "[]"}, {230: "0"}, {307: "600"}, {330: "30"}]
+)
+async def test_no_stale_write(changes):
+    s = session_for(TOKEN, (200, setup({**PROFILE, **changes})))
+    with pytest.raises(CloudError):
+        await Client(s, **CREDS).write_day(23, 1, NEW, OLD)
+    assert s.request.call_count == 2
+
+
+@pytest.mark.parametrize("pilot", [True, False])
+async def test_service_day(hass, enable_custom_integrations, pilot):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={**CREDS, DEVICE: 23},
+        unique_id="23",
+        options={CONTROL: pilot},
+    )
+    entry.add_to_hass(hass)
+    with (
+        patch.object(Client, "tanks", return_value=discover(setup(PROFILE))) as fetch,
+        patch.object(Client, "write_day") as write,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        eid = er.async_get(hass).async_get_entity_id("water_heater", DOMAIN, "23_tank")
+        assert hass.states.get(eid).attributes["schedule_editable"] is pilot
+        params = {"entity_id": eid, "day": 1, "slots": NEW, "expected": OLD}
+        if pilot:
+            fetch.return_value = discover(setup({**PROFILE, 245: json.dumps(NEW)}))
+            await hass.services.async_call(
+                DOMAIN, "set_day_schedule", params, blocking=True
+            )
+            write.assert_awaited_once_with(23, 1, NEW, OLD)
+        else:
+            with pytest.raises(HomeAssistantError):
+                await hass.services.async_call(
+                    DOMAIN, "set_day_schedule", params, blocking=True
+                )
+            write.assert_not_awaited()
+        assert await hass.config_entries.async_unload(entry.entry_id)

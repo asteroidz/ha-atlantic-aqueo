@@ -7,11 +7,11 @@ from homeassistant.components.water_heater import (
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
-from .api import number
+from .api import CloudError, number
 from .const import DOMAIN, MODES
 from .coordinator import Entity
 from .estimates import mean, temperature
-from .schedule import schedule
+from .schedule import day_slots, editable, encode_day, schedule
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -66,6 +66,11 @@ class Heater(Entity, WaterHeaterEntity):
             val = number(self.coordinator.data.caps.get(cap))
             if val is not None and 0 <= val <= 100:
                 attrs[key] = val
+        attrs["schedule_editable"] = (
+            self.coordinator.control
+            and self.coordinator.data.online is True
+            and editable(self.coordinator.data.caps)
+        )
         attrs.update(schedule(self.coordinator.data.caps))
         return attrs
 
@@ -105,3 +110,31 @@ class Heater(Entity, WaterHeaterEntity):
         await self.coordinator.send(
             87, next(str(k) for k, v in MODES.items() if v == operation_mode)
         )
+
+    async def async_set_day_schedule(self, day, slots, expected):
+        c = self.coordinator
+        if (
+            not self.available
+            or not c.control
+            or not editable(c.data.caps)
+            or type(day) is not int
+            or not 1 <= day <= 7
+        ):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="blocked"
+            )
+        try:
+            requested = day_slots(encode_day(slots))
+            await c.client.write_day(c.uid, day, slots, expected)
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
+        except CloudError as err:
+            await c.async_refresh()
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="unconfirmed"
+            ) from err
+        await c.async_refresh()
+        if not self.available or day_slots(c.data.caps.get(244 + day)) != requested:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="unconfirmed"
+            )

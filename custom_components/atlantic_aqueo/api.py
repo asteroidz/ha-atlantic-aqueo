@@ -12,6 +12,7 @@ import aiohttp
 from pyoverkiz.const import COZYTOUCH_ATLANTIC_API, COZYTOUCH_CLIENT_ID
 
 from .const import MODE_FLAGS, MODEL_ID, MODES, TITLE
+from .schedule import day_slots, editable, encode_day
 
 
 class CloudError(Exception):
@@ -211,18 +212,36 @@ class Client:
             tank = (await self._read()).get(uid)
             if not tank or not tank.accepts(cap, value):
                 raise CloudError
-            job = await self._call(
-                "/magellan/executions/writecapability",
-                {"deviceId": uid, "capabilityId": cap, "value": value},
-            )
-            if not str(job).isdecimal() or len(str(job)) > 20:
-                raise CloudError
-            for _ in range(8):
-                await asyncio.sleep(1)
-                result = await self._call(f"/magellan/executions/{job}")
-                state = result.get("state") if isinstance(result, dict) else None
-                if state == 3:
-                    return
-                if state not in (1, 2):
-                    break
+            await self._execute(uid, cap, value)
+
+    async def write_day(self, uid, day, slots, expected):
+        if type(day) is not int or not 1 <= day <= 7:
             raise CloudError
+        value = encode_day(slots)
+        cap = 244 + day
+        async with self._lock:
+            tank = (await self._read()).get(uid)
+            if not tank or tank.online is not True or not editable(tank.caps):
+                raise CloudError
+            actual = day_slots(tank.caps.get(cap))
+            if actual is None or actual != expected:
+                raise CloudError
+            if actual != day_slots(value):
+                await self._execute(uid, cap, value)
+
+    async def _execute(self, uid, cap, value):
+        job = await self._call(
+            "/magellan/executions/writecapability",
+            {"deviceId": uid, "capabilityId": cap, "value": value},
+        )
+        if not str(job).isdecimal() or len(str(job)) > 20:
+            raise CloudError
+        for _ in range(8):
+            await asyncio.sleep(1)
+            result = await self._call(f"/magellan/executions/{job}")
+            state = result.get("state") if isinstance(result, dict) else None
+            if state == 3:
+                return
+            if state not in (1, 2):
+                break
+        raise CloudError

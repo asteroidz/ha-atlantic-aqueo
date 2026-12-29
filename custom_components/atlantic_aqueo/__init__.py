@@ -2,10 +2,13 @@
 
 from pathlib import Path
 
+import voluptuous as vol
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import EVENT_COMPONENT_LOADED, Platform
 from homeassistant.core import callback
+from homeassistant.helpers.service import async_register_platform_entity_service
 
+from .const import DOMAIN
 from .coordinator import Coordinator
 
 URL = "/atlantic_aqueo/atlantic-aqueo-card.js"
@@ -13,6 +16,18 @@ URL = "/atlantic_aqueo/atlantic-aqueo-card.js"
 
 async def async_setup(hass, config):
     """Serve the bundled module once per HA process."""
+    async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "set_day_schedule",
+        entity_domain="water_heater",
+        schema={
+            vol.Required("day"): vol.All(int, vol.Range(min=1, max=7)),
+            vol.Required("slots"): list,
+            vol.Required("expected"): list,
+        },
+        func="async_set_day_schedule",
+    )
     if not hasattr(hass, "http"):
         return True
     path = Path(__file__).parent / "frontend" / "atlantic-aqueo-card.js"
@@ -24,7 +39,7 @@ async def async_setup(hass, config):
     def register():
         from homeassistant.components.frontend import add_extra_js_url
 
-        add_extra_js_url(hass, URL + "?v=0.5.0")
+        add_extra_js_url(hass, URL + "?v=0.6.0")
 
     @callback
     def on_load(event):

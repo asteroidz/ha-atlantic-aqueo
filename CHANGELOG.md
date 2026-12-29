@@ -1,5 +1,13 @@
 # Historique
 
+## 0.6.0 · Modification des plages horaires
+
+- Édition par journée, validation côté carte et serveur, contrôle avant et après envoi. Écriture expérimentale.
+
+## 0.5.1 · Historique des capteurs
+
+- Accès à la fiche native depuis 17 zones au toucher, à la souris ou au clavier.
+
 ## 0.5.0 · Planning hebdomadaire en lecture seule
 
 - Grille sur sept jours, repère horaire et délai avant le prochain changement de plage.

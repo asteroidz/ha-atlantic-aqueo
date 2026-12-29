@@ -1,0 +1,26 @@
+set_day_schedule:
+  name: Modifier les plages d’une journée
+  description: Remplace les horaires du jour choisi. Minimum 8 h sans chevauchement.
+  target:
+    entity:
+      integration: atlantic_aqueo
+      domain: water_heater
+  fields:
+    day:
+      name: Jour (1 lundi, 7 dimanche)
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 7
+          step: 1
+    slots:
+      name: Nouvelles plages en minutes depuis minuit
+      required: true
+      selector:
+        object: {}
+    expected:
+      name: Plages actuelles du jour dans weekly_slots
+      required: true
+      selector:
+        object: {}

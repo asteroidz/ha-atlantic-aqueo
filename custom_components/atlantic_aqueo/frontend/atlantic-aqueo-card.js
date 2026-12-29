@@ -59,11 +59,25 @@ summary{cursor:pointer;line-height:28px}details .row{font-weight:400}
 .now{position:absolute;left:32px;right:0;height:2px;background:#fb794a}
 .now:before{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:inherit}
 .missing{line-height:176px}
+.history{cursor:pointer;touch-action:manipulation;border-radius:8px}
+.history:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(hover:hover){.history:hover{background:var(--well);color:var(--accent)}g.history:hover text{fill:var(--accent)}}
+.stat.history{min-height:32px;margin:2px 0}
+details .history{min-height:34px;margin:2px 0}
+#modeHistory.history{padding:10px 0}
+#dayForm{margin:10px 0;padding:10px;min-width:0;border:none;border-radius:14px;background:var(--well)}
+#dayForm select{font:inherit;padding:9px 3px;color:var(--fg);border:1px solid var(--line);border-radius:8px;min-width:0;width:100%;background:var(--card-background-color,#fff)}
+.slot{display:grid;grid-template-columns:1fr 1fr 36px;gap:6px;margin:6px 0}
+.slot button{font-size:22px}
+#saveDay,#editDay{width:100%;background:var(--accent);color:var(--card-background-color,#fff);margin-top:8px}
+#planning [hidden]{display:none}
+#validation,#resultDay{font-size:13px;margin:6px 0}
+#dayForm .row{margin:4px 0}
 </style>
 <ha-card>
 <header><div class="brand"><div class="logo"><ha-icon icon="mdi:water-boiler"></ha-icon></div><div><strong id="title"></strong><small id="room"></small></div></div><div class="chip" id="status"></div></header>
 <div class="hero">
-<svg viewBox="0 0 202 240" role="img" aria-label="Températures des sondes haute, centrale et basse">
+<svg viewBox="0 0 202 240" role="group" aria-label="Températures des sondes haute, centrale et basse">
 <defs>
 <linearGradient id="steel"><stop stop-color="#98aec1"/><stop offset=".18" stop-color="#f6fbff"/><stop offset=".55" stop-color="#e4ecf1"/><stop offset=".88" stop-color="#b6c8d6"/><stop offset="1" stop-color="#8ba3b7"/></linearGradient>
 <linearGradient id="heat" x2="0" y2="1"><stop id="s0"/><stop id="s1" offset=".5"/><stop id="s2" offset="1"/></linearGradient>
@@ -80,13 +94,13 @@ summary{cursor:pointer;line-height:28px}details .row{font-weight:400}
 <path d="M47 196v-18q0-9 7-9t7 9v5q0 7 6 7t6-7v-5q0-9 7-9t7 9v18" stroke="#fff" stroke-width="3" fill="none" opacity=".85"/></g>
 <g stroke="currentColor" opacity=".45"><path d="M98 54h39M98 112h39M98 170h39"/></g>
 <g fill="#20354c" stroke="white" stroke-width="2"><circle cx="98" cy="54" r="4"/><circle cx="98" cy="112" r="4"/><circle cx="98" cy="170" r="4"/></g>
-<g font-size="12" font-weight="650"><text id="t0" x="143" y="58"/><text id="t1" x="143" y="116"/><text id="t2" x="143" y="174"/></g></svg>
-<div class="info"><div class="label">Eau chaude</div><div class="big"><b id="pct"></b><span>%</span></div><div class="track"><div id="fill"></div></div>
+<g font-size="12" font-weight="650"><g id="probe0"><rect x="89" y="31" width="113" height="46" fill="transparent"/><text id="t0" x="143" y="58"/></g><g id="probe1"><rect x="89" y="89" width="113" height="46" fill="transparent"/><text id="t1" x="143" y="116"/></g><g id="probe2"><rect x="89" y="147" width="113" height="46" fill="transparent"/><text id="t2" x="143" y="174"/></g></g></svg>
+<div class="info"><div id="reserveHistory"><div class="label">Eau chaude</div><div class="big"><b id="pct"></b><span>%</span></div><div class="track"><div id="fill"></div></div></div>
 <div class="stat"><ha-icon icon="mdi:shower-head"></ha-icon><b id="showers"></b></div>
 <div class="stat"><ha-icon icon="mdi:water-outline"></ha-icon><span><b id="litres"></b> à 40 °C</span></div>
 <div class="stat"><ha-icon icon="mdi:clock-outline"></ha-icon><span id="eta"></span></div></div></div>
 <div class="tiles"><div><small>Moyenne</small><b id="avg"></b></div><div><small>Consigne</small><b id="target"></b></div><div><small>Puissance</small><b id="power"></b></div></div>
-<div class="row">Mode de chauffe<button id="boost"><ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span id="blabel">Boost</span></button></div>
+<div class="row"><span id="modeHistory">Mode de chauffe</span><button id="boost"><ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span id="blabel">Boost</span></button></div>
 <div class="tabs"><button id="manual">Manuel</button><button id="eco_plus">Éco+</button><button id="program">Programme</button></div>
 <section id="setting" hidden>
 <label class="row" for="slider">Consigne manuelle <output id="choice"></output></label>
@@ -97,7 +111,15 @@ summary{cursor:pointer;line-height:28px}details .row{font-weight:400}
 </section>
 <div id="note" role="status"></div>
 <details id="planning" hidden><summary>Plages personnalisées</summary>
-<div id="period"></div><div id="grid"></div><div id="today"></div><small id="zone"></small></details>
+<div id="period"></div><div id="grid"></div><div id="today"></div><small id="zone"></small>
+<button id="editDay" hidden>Modifier les plages</button>
+<fieldset id="dayForm" hidden>
+<label>Jour à modifier<select id="weekday"></select></label>
+<small>Début → fin · par pas de 15 min</small>
+<div id="slots"></div><div id="validation" role="status"></div>
+<div class="row"><button id="addSlot">+ Plage</button><button id="cancelDay">Annuler</button></div>
+<button id="saveDay">Enregistrer</button>
+</fieldset><div id="resultDay" role="status"></div></details>
 <details><summary>Énergie et mesures</summary>
 <div class="row">Électricité cumulée estimée <b id="energy"></b></div>
 <div class="row">Chaleur stockée estimée <b id="stored"></b></div>
@@ -139,6 +161,31 @@ class AqueoCard extends HTMLElement {
     super();
     this.attachShadow({mode:"open"}).innerHTML=page;
     this.$=k=>this.shadowRoot.getElementById(k);
+    const keys={
+      avg:"probe_mean",target:"target",power:"power",
+      probe0:"top",probe1:"middle",probe2:"bottom",
+      reserveHistory:"reserve",showers:"showers",litres:"v40",eta:"remaining",
+      energy:"estimated_energy",stored:"stored",cold:"cold",average:"average",
+      capacity:"v40_max",status:"heating",modeHistory:"mode"
+    };
+    this.historyTargets=Object.entries(keys).map(([id,key])=>{
+      const el=this.$(id);
+      const node=el.tagName==="B"||id==="eta"?el.parentElement:el;
+      const open=()=>{
+        const entityId=this.historyId(key);
+        if(entityId)this.dispatchEvent(new CustomEvent("hass-more-info",{
+          bubbles:true,composed:true,detail:{entityId}
+        }));
+      };
+      node.addEventListener("click",open);
+      node.addEventListener("keydown",event=>{
+        if((event.key==="Enter"||event.key===" ")&&!event.repeat&&this.historyId(key)){
+          event.preventDefault();open();
+        }
+      });
+      return {node,key};
+    });
+    this.setupSchedule();
     this.$("slider").oninput=()=>{this.pending=Number(this.$("slider").value);this.render()};
     this.$("apply").onclick=()=>this.action("apply");
     for(const key of [...Object.keys(modes),"boost"])this.$(key).onclick=()=>this.action(key);
@@ -146,8 +193,84 @@ class AqueoCard extends HTMLElement {
   getCardSize(){return 10}
   setConfig(config){
     if(!config.entity?.startsWith("water_heater."))throw Error("Choisis une entité water_heater de l’intégration Atlantic Aquéo.");
-    this.pending=null;this.config=config;
+    this.closeDay();this.pending=null;this.config=config;
     this.render();
+  }
+  setupSchedule(){
+    const el=this.$;
+    const names=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+    names.forEach((v,i)=>el("weekday").add(new Option(v,i)));
+    el("editDay").onclick=()=>{el("weekday").value=this.currentDay;this.loadDay()};
+    el("weekday").onchange=()=>this.loadDay();
+    el("cancelDay").onclick=()=>this.closeDay();
+    el("addSlot").onclick=()=>{
+      this.draft.push([0,0]);this.drawSlots();
+    };
+    el("saveDay").onclick=async()=>{
+      if(!this.checkDay()||this.saving)return;
+      const day=Number(el("weekday").value),entity_id=this.config.entity;
+      const slots=this.draft.map(pair=>pair.slice()),expected=this.expected;
+      this.saving=true;this.checkDay();
+      el("resultDay").textContent="Vérification dans Cozytouch…";
+      try{
+        await this.h.callService("atlantic_aqueo","set_day_schedule",{entity_id,day:day+1,slots,expected});
+        el("resultDay").textContent=names[day]+" · Horaires confirmés par Cozytouch.";
+      }catch{
+        el("resultDay").textContent="Modification non confirmée. Vérifie les horaires dans Cozytouch avant de réessayer.";
+      }finally{this.saving=false;this.closeDay()}
+    };
+  }
+  closeDay(){
+    this.draft=null;
+    this.$("dayForm").hidden=true;
+    this.$("editDay").hidden=!this.canEdit;
+  }
+  loadDay(){
+    const i=Number(this.$("weekday").value);
+    const raw=this.sourceDays[i];
+    this.$("resultDay").textContent="";
+    this.$("editDay").hidden=true;this.$("dayForm").hidden=false;
+    this.expected=raw;
+    this.draft=(raw||[]).map(pair=>pair.slice());
+    this.drawSlots();
+  }
+  drawSlots(){
+    const list=this.$("slots");list.replaceChildren();
+    this.draft.forEach((pair,i)=>{
+      const row=document.createElement("div");row.className="slot";
+      for(let j=0;j<2;j++){
+        const select=document.createElement("select");
+        select.setAttribute("aria-label",(j?"Fin ":"Début ")+(i+1));
+        if(j)select.add(new Option("Fin…","0"));
+        for(let n=j*15;n<=1425+j*15;n+=15){
+          const t=String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+          select.add(new Option(t,n));
+        }
+        select.value=pair[j];
+        select.onchange=()=>{pair[j]=Number(select.value);this.checkDay()};
+        row.append(select);
+      }
+      const del=document.createElement("button");del.textContent="×";
+      del.setAttribute("aria-label","Supprimer la plage "+(i+1));
+      del.onclick=()=>{this.draft.splice(i,1);this.drawSlots()};
+      row.append(del);list.append(row);
+    });
+    this.checkDay();
+  }
+  checkDay(){
+    if(!this.draft)return false;
+    const sorted=this.draft.slice().sort((a,b)=>a[0]-b[0]);
+    const total=sorted.reduce((t,[s,e])=>t+e-s,0);
+    const duration=m=>Math.floor(m/60)+" h "+String(m%60).padStart(2,"0");
+    const error=!this.expected?"Journée indisponible":sorted.some(([s,e])=>e<=s||s%15||e%15)?"La fin doit suivre le début. Coupe à minuit si nécessaire.":sorted.some(([s],i)=>i&&s<sorted[i-1][1])?"Les plages se chevauchent.":total<480?"Il manque "+duration(480-total)+" pour atteindre 8 h.":"";
+    this.$("validation").textContent=error||duration(total)+" sur la journée · minimum 8 h";
+    this.$("validation").style.color=error?"var(--orange, #df6934)":"var(--accent)";
+    this.$("dayForm").disabled=!!this.saving;
+    this.$("addSlot").disabled=!this.expected||sorted.length>=3;
+    this.$("saveDay").textContent="Enregistrer · "+this.$("weekday").selectedOptions[0].text;
+    const ok=this.canEdit&&!error&&!this.saving&&JSON.stringify(sorted)!==JSON.stringify(this.expected);
+    this.$("saveDay").disabled=!ok;
+    return ok;
   }
   connectedCallback(){
     clearInterval(this.tick);
@@ -160,6 +283,10 @@ class AqueoCard extends HTMLElement {
     const entity=this.h.states[this.config.entity],a=entity?.attributes;
     const days=a?.weekly_slots, panel=this.$("planning");
     const valid=Array.isArray(days)&&days.length===7&&entity.state!=="unavailable";
+    this.canEdit=valid&&a.schedule_editable===true&&a.aqueo_control===true&&a.schedule_mode==="custom";
+    this.sourceDays=days;
+    if(!this.canEdit&&!this.saving)this.closeDay();
+    this.$("editDay").hidden=!this.canEdit||!!this.draft;
     if(!valid){panel.hidden=true;this.weekKey=null;return}
     panel.hidden=false;
     const zone=this.h.config?.time_zone||"UTC";
@@ -172,6 +299,7 @@ class AqueoCard extends HTMLElement {
       return [["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(v.weekday),60*Number(v.hour)+Number(v.minute)];
     };
     const [day,minute]=local(now);
+    this.currentDay=day;
     const names=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
     const two=n=>String(n).padStart(2,"0"),time=m=>two(Math.floor(m/60))+":"+two(m%60);
     const active=(d,m)=>days[d]?.some(([s,e])=>s<=m&&m<e);
@@ -214,6 +342,27 @@ class AqueoCard extends HTMLElement {
     this.$("zone").textContent=(a.schedule_mode==="custom"?"Plages autorisées":"Plages mémorisées")+" · "+zone;
   }
   set hass(h){this.h=h;this.render()}
+  historyId(key){
+    const id=this.links?.[key];
+    if(!id||!this.h.states[id]||!/^(binary_)?sensor[.]/.test(id))return null;
+    const reg=this.h.entities,device=reg?.[this.config.entity]?.device_id;
+    return device&&reg[id]?.device_id&&device!==reg[id].device_id?null:id;
+  }
+  updateHistory(){
+    for(const {node,key} of this.historyTargets){
+      const id=this.historyId(key);
+      node.classList.toggle("history",!!id);
+      if(!id){
+        for(const name of ["role","tabindex","aria-label","title"])node.removeAttribute(name);
+        continue;
+      }
+      const label="Voir l’historique · "+(this.h.states[id].attributes.friendly_name||id);
+      node.setAttribute("role","button");
+      node.setAttribute("tabindex","0");
+      node.setAttribute("title",label);
+      node.setAttribute("aria-label",label+" · "+node.textContent);
+    }
+  }
   entity(key){
     const id=this.links[key], data=this.h.states[id];
     if(!id||!data||["unknown","unavailable",""].includes(data.state))return null;
@@ -273,6 +422,7 @@ class AqueoCard extends HTMLElement {
     put("lower",slider.min+" "+unit);put("higher",slider.max+" "+unit);
     put("percent",unit!=="°C"?"Utilise la commande native en °F.":Number.isFinite(a.requested_percent)?"Demande Cozytouch enregistrée : "+fmt(a.requested_percent)+" %":"");
     this.$("apply").disabled=!enabled||this.pending==null||this.pending===a.temperature;
+    this.updateHistory();
     put("note",!ready?"Vérifie le ballon et la version de l’intégration.":!a.aqueo_control?"Lecture seule · Pilotage désactivé":this.message||"");
   }
   async action(key){

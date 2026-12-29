@@ -44,7 +44,7 @@
         "title": "Water heater controls",
         "description": "Controls depend on what the tank reports. Account-wide away mode is excluded.",
         "data": {
-          "allow_control": "Allow mode, manual temperature and Boost changes"
+          "allow_control": "Allow modes, temperature, Boost and schedule changes"
         }
       }
     }
