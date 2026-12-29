@@ -56,9 +56,32 @@ class Tank:
             return {}
         return {k: v for k, v in MODES.items() if int(mask) & MODE_FLAGS[k]}
 
+    @property
+    def limits(self):
+        low = number(self.caps.get(253, 50))
+        high = number(self.caps.get(252, 65))
+        if low is None or high is None or low > 65 or high < 50 or low > high:
+            return None
+        bounds = max(50, math.ceil(low)), min(65, math.floor(high))
+        return bounds if bounds[0] < bounds[1] else None
+
+    @property
+    def adjustable(self):
+        return (
+            self.online is True
+            and number(self.caps.get(87)) == 0
+            and 0 in self.modes
+            and self.limits is not None
+            and number(self.caps.get(231)) is not None
+        )
+
     def accepts(self, cap: int, value: str) -> bool:
         if self.online is False or cap not in self.caps:
             return False
+        if cap == 231:
+            return self.adjustable and value in {
+                str(n) for n in range(self.limits[0], self.limits[1] + 1)
+            }
         if cap == 165:
             return str(self.caps[cap]) in ("0", "1") and value in ("0", "1")
         if cap == 87:

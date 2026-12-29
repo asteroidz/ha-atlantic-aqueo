@@ -343,3 +343,90 @@ async def test_morning(hass, enable_custom_integrations):
         await hass.async_block_till_done()
         assert float(sensor("estimated_energy")) == pytest.approx(0.07)
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_limits():
+    def tank(extra):
+        return discover(setup({**CAPS, **extra}))[23]
+
+    for v in ("50", "60", "65"):
+        assert tank({}).accepts(231, v)
+    for v in ("49", "66", "60.5", "nan"):
+        assert not tank({}).accepts(231, v)
+    for changes in ({87: "3"}, {87: "4"}, {252: "58"}, {253: "61"}, {252: "bad"}):
+        assert not tank(changes).accepts(231, "60")
+
+
+async def test_manual_temperature(hass, enable_custom_integrations):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={**CREDS, DEVICE: 23},
+        unique_id="23",
+        options={CONTROL: True},
+    )
+    entry.add_to_hass(hass)
+    with (
+        patch.object(
+            Client,
+            "tanks",
+            return_value=discover(
+                setup({**CAPS, 105907: "73", 105906: "78", 231: "50"})
+            ),
+        ) as fetch,
+        patch.object(Client, "command") as send,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        eid = er.async_get(hass).async_get_entity_id("water_heater", DOMAIN, "23_tank")
+        attrs = hass.states.get(eid).attributes
+        assert attrs["supported_features"] & 1
+        assert attrs["requested_percent"] == 73 and attrs["applied_percent"] == 78
+        assert attrs["temperature"] == 50
+        await hass.services.async_call(
+            "water_heater",
+            "set_temperature",
+            {"entity_id": eid, "temperature": 60},
+            blocking=True,
+        )
+        send.assert_awaited_once_with(23, 231, "60")
+        fetch.return_value = discover(setup({**CAPS, 87: "3"}))
+        await entry.runtime_data.async_refresh()
+        assert not hass.states.get(eid).attributes["supported_features"] & 1
+        with pytest.raises(HomeAssistantError):
+            await entry.runtime_data.send(231, "59")
+        assert send.await_count == 1
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_schedule_diagnostics():
+    slots = "00:00-06:00;22:00-24:00"
+    caps = {
+        87: "3",
+        230: "1",
+        237: "0,55",
+        245: slots,
+        251: slots,
+        179: "secret",
+        105012: 3,
+        246: [{"start": 0, "end": 360, "deviceId": "secret"}],
+        247: "test@example.org",
+    }
+    entry = MagicMock()
+    entry.runtime_data.data = discover(setup(caps))[23]
+    entry.runtime_data.last_update_success = True
+    entry.runtime_data.control = False
+    diag = await async_get_config_entry_diagnostics(None, entry)
+    raw = diag["schedule_raw"]
+    assert raw["245"] == slots == raw["251"]
+    assert raw["87"] == "3" and raw["230"] == "1"
+    assert raw["246"] == [{"start": 0, "end": 360}]
+    assert "248" not in raw and "179" not in raw
+    for private in ["secret", "test@example.org", "Cellier", "deviceId"]:
+        assert private not in json.dumps(diag)
+    entry.runtime_data.client.assert_not_called()
+
+
+def test_no_schedule_commands():
+    tank = discover(setup({87: "3", 230: "1", 245: "22:00"}))[23]
+    assert not tank.accepts(245, "00:00")
+    assert not tank.accepts(230, "0")

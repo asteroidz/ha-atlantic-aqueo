@@ -44,7 +44,7 @@
         "title": "Commandes du ballon",
         "description": "Les commandes disponibles dépendent du ballon. La fonction absence globale reste exclue.",
         "data": {
-          "allow_control": "Autoriser le changement de mode et le Boost"
+          "allow_control": "Autoriser les modes, la consigne manuelle et le Boost"
         }
       }
     }

@@ -40,6 +40,12 @@ summary{cursor:pointer;line-height:28px}details .row{font-weight:400}
 #steam{display:none}.hot #steam{display:block}.hot #steam circle{animation:bubble 3s ease-in infinite;opacity:0}.hot #steam circle:nth-child(2n){animation-delay:-1s}.hot #steam circle:nth-child(3n){animation-delay:-2s}@keyframes bubble{0%{opacity:0;transform:translateY(0)}30%{opacity:.8}100%{opacity:0;transform:translateY(-148px)}}
 @container(max-width:370px){.stat{font-size:12px;gap:4px}.stat ha-icon{display:none}.chip{font-size:11px;padding:6px}.logo{width:32px;height:32px}.tabs button{font-size:12px}.info{padding-left:2%}.brand{gap:5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#setting{margin-top:14px;padding:12px;background:var(--well);border-radius:14px}
+#setting .row{margin:0 0 6px;flex-wrap:wrap}
+#setting input{width:100%;margin:5px 0;height:26px;accent-color:var(--accent)}
+#setting output{color:var(--accent);font-weight:700;font-size:17px}
+#setting button{background:var(--accent);color:var(--card-background-color,#fff);width:100%;margin-top:8px}
+#setting button:disabled{opacity:.52}
 </style>
 <ha-card>
 <header><div class="brand"><div class="logo"><ha-icon icon="mdi:water-boiler"></ha-icon></div><div><strong id="title"></strong><small id="room"></small></div></div><div class="chip" id="status"></div></header>
@@ -69,6 +75,13 @@ summary{cursor:pointer;line-height:28px}details .row{font-weight:400}
 <div class="tiles"><div><small>Moyenne</small><b id="avg"></b></div><div><small>Consigne</small><b id="target"></b></div><div><small>Puissance</small><b id="power"></b></div></div>
 <div class="row">Mode de chauffe<button id="boost"><ha-icon icon="mdi:rocket-launch-outline"></ha-icon><span id="blabel">Boost</span></button></div>
 <div class="tabs"><button id="manual">Manuel</button><button id="eco_plus">Éco+</button><button id="program">Programme</button></div>
+<section id="setting" hidden>
+<label class="row" for="slider">Consigne manuelle <output id="choice"></output></label>
+<input type="range" min="50" max="65" step="1" id="slider">
+<div class="row"><small id="lower"></small><small id="higher"></small></div>
+<small id="percent"></small>
+<button id="apply">Appliquer</button>
+</section>
 <div id="note" role="status"></div>
 <details><summary>Énergie et mesures</summary>
 <div class="row">Électricité cumulée estimée <b id="energy"></b></div>
@@ -111,12 +124,14 @@ class AqueoCard extends HTMLElement {
     super();
     this.attachShadow({mode:"open"}).innerHTML=page;
     this.$=k=>this.shadowRoot.getElementById(k);
+    this.$("slider").oninput=()=>{this.pending=Number(this.$("slider").value);this.render()};
+    this.$("apply").onclick=()=>this.action("apply");
     for(const key of [...Object.keys(modes),"boost"])this.$(key).onclick=()=>this.action(key);
   }
   getCardSize(){return 10}
   setConfig(config){
     if(!config.entity?.startsWith("water_heater."))throw Error("Choisis une entité water_heater de l’intégration Atlantic Aquéo.");
-    this.config=config;
+    this.pending=null;this.config=config;
     this.render();
   }
   set hass(h){this.h=h;this.render()}
@@ -166,6 +181,18 @@ class AqueoCard extends HTMLElement {
       this.$(key).setAttribute("aria-pressed",current===key);
       this.$(key).disabled=!control||current===key||!(a.supported_features&2)||!a.operation_list?.includes(key);
     }
+    const slider=this.$("slider"), unit=h.config?.unit_system?.temperature||"°C";
+    const manual=ready&&tank.state==="manual";
+    this.$("setting").hidden=!manual;
+    const enabled=manual&&control&&!!(a.supported_features&1)&&Number.isFinite(a.temperature)&&unit==="°C";
+    const baseline=JSON.stringify([id,manual,a.temperature,a.min_temp,a.max_temp,a.aqueo_control]);
+    if(this.last!==baseline){this.pending=null;this.last=baseline}
+    slider.min=a.min_temp??50;slider.max=a.max_temp??65;slider.disabled=!enabled;
+    slider.value=this.pending??a.temperature??slider.min;
+    put("choice",fmt(this.pending??a.temperature,0," "+unit));
+    put("lower",slider.min+" "+unit);put("higher",slider.max+" "+unit);
+    put("percent",unit!=="°C"?"Utilise la commande native en °F.":Number.isFinite(a.requested_percent)?"Demande Cozytouch enregistrée : "+fmt(a.requested_percent)+" %":"");
+    this.$("apply").disabled=!enabled||this.pending==null||this.pending===a.temperature;
     put("note",!ready?"Vérifie le ballon et la version de l’intégration.":!a.aqueo_control?"Lecture seule · Pilotage désactivé":this.message||"");
   }
   async action(key){
@@ -173,7 +200,10 @@ class AqueoCard extends HTMLElement {
     const id=this.config.entity,target=this.links.boost,active=this.entity("boost")?.state==="on";
     this.busy=true;this.message="Commande en cours…";this.render();
     try{
-      if(key==="boost")await this.h.callService("switch",active?"turn_off":"turn_on",{entity_id:target});
+      if(key==="apply"){
+        await this.h.callService("water_heater","set_temperature",{entity_id:id,temperature:this.pending});
+        this.pending=null;
+      }else if(key==="boost")await this.h.callService("switch",active?"turn_off":"turn_on",{entity_id:target});
       else await this.h.callService("water_heater","set_operation_mode",{entity_id:id,operation_mode:key});
       this.message="Commande envoyée · Actualisation en cours";
     }catch{this.message="Commande non confirmée. Vérifie Cozytouch."}

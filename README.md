@@ -7,7 +7,13 @@
 
 **Combien de douches reste-t-il avant la prochaine chauffe ?** Cette intégration affiche les mesures que Cozytouch transmet pour l’Aquéo vertical mural 200 L, référence **154117**, modèle réseau **391**. Elle utilise le Wi-Fi du ballon et le cloud Atlantic. La première connexion se fait en lecture seule.
 
-Version **0.3.0 expérimentale** · Interface française et anglaise · Tests avec réponses simulées · Lecture confirmée sur un appareil en v0.1.0. Les nouveautés de la v0.3.0 restent à valider sur matériel.
+Version **0.4.1 expérimentale** · Interface française et anglaise · Tests avec réponses simulées · Lecture confirmée sur un appareil en v0.1.0. Les nouveautés de la v0.4.1 restent à valider sur matériel.
+
+## Plages personnalisées · 0.4.1
+
+Laisse le ballon en Éco+ avec les horaires habituels. Après un relevé réussi, ouvre la fiche du ballon et choisis **Télécharger les diagnostics**. Dans le JSON, vérifie que `data.poll_ok` et `data.online` valent true. Le bloc `data.schedule_raw` reprend les valeurs disponibles au dernier relevé, sans nouvelle requête ni écriture. Les clés 87 et 230 renseignent les modes. Les séries 237 à 243 et 245 à 251 permettent de comparer les programmes hebdomadaires et créneaux. Le format reste à confirmer. Une clé absente ne signifie pas que le jour est libre.
+
+Pour une analyse privée, partage seulement ce bloc après relecture. Le diagnostic peut révéler tes habitudes. La carte et les commandes de température sont inchangées.
 
 ## Installation
 
@@ -22,7 +28,7 @@ Home Assistant **2026.2** ou plus récent et un ballon déjà visible dans l’a
 
 **Tu utilises déjà Overkiz ?** Garde-le installé avec tes radiateurs. Le domaine `atlantic_aqueo` est indépendant. Home Assistant charge Overkiz comme dépendance pour réutiliser sa version de la bibliothèque pyoverkiz et ses paramètres de connexion Atlantic. Les appels Magellan utilisent une session logique séparée. Aucun fichier de `cozytouch` ou d’`overkiz` n’est remplacé.
 
-## Carte Atlantic Aquéo · v0.3.0
+## Carte Atlantic Aquéo · v0.4.1
 
 La carte est livrée dans le composant. Conserve ton entrée, mets à jour via HACS, redémarre Home Assistant et actualise complètement la page ou relance l’application. Aucune dépendance Mushroom ni seconde installation HACS.
 
@@ -41,7 +47,15 @@ La cuve représente les trois températures. La jauge indique le pourcentage d�
 
 Les boutons suivent les options de pilotage et les modes déclarés par le ballon. Ils envoient des commandes réelles. Après une commande, la carte attend les états de Home Assistant pour afficher le changement. Les entités liées sont listées dans l’attribut `aqueo_entities` du ballon.
 
-**Carte introuvable** — Vérifie que le composant 0.3.0 a démarré, puis recharge le navigateur sans cache. La ressource servie automatiquement est `/atlantic_aqueo/atlantic-aqueo-card.js?v=0.3.0`. Si le chargement automatique échoue et que cette adresse renvoie bien le JavaScript, ajoute-la comme module JavaScript dans les ressources du tableau de bord. N’installe pas deux copies.
+**Carte introuvable** — Vérifie que le composant 0.4.1 a démarré, puis recharge le navigateur sans cache. La ressource servie automatiquement est `/atlantic_aqueo/atlantic-aqueo-card.js?v=0.4.1`. Si le chargement automatique échoue et que cette adresse renvoie bien le JavaScript, ajoute-la comme module JavaScript dans les ressources du tableau de bord. N’installe pas deux copies.
+
+## Consigne manuelle · v0.4.1
+
+Active le pilotage dans Configurer. Sélectionne Manuel et attends sa confirmation. Sur la carte en °C, choisis une valeur entre 50 et 65 °C, par pas de 1 °C, puis appuie sur **Appliquer**. Les limites 253 et 252 peuvent réduire cette plage. L’entité water_heater accepte aussi l’action water_heater.set_temperature en Manuel. Le capteur Consigne reste informatif.
+
+La commande expérimentale écrit uniquement la capacité 231. Vérifie le résultat dans Cozytouch après actualisation. Les attributs requested_percent (105907) et applied_percent (105906) reprennent les pourcentages renvoyés par le cloud. Le premier est affiché sur la carte en Manuel. Il ne prédit pas la nouvelle valeur avant confirmation. La réserve restante est distincte.
+
+Après mise à jour, redémarre Home Assistant et recharge la page sans cache. Si tu as enregistré une ressource manuellement, supprime l’ancienne référence pour laisser le module automatique se charger.
 
 ## Entités selon les données disponibles
 
@@ -61,7 +75,7 @@ Pour mettre à jour, conserve ton entrée et ses options. Télécharge la nouvel
 - **Chauffe** utilise 256 si présent, sinon un seuil de 100 W sur 278, choisi pour la résistance de ce modèle. Il peut exister un délai de remontée du cloud.
 - **Temps restant estimé en chauffe** donne les minutes théoriques jusqu’à la consigne à puissance constante. Il reste inconnu hors chauffe. Les pertes, les soutirages et les décisions du mode Éco+ peuvent modifier le résultat.
 - **Énergie thermique stockée estimée** vaut 0,2326 kWh par degré entre la moyenne et l’arrivée froide pour 200 L. Cette approximation ne représente pas une consommation électrique. Les litres à 40 °C correspondent au volume mitigé, qui peut dépasser 200 L.
-- **Ballon** est une entité native `water_heater` avec température moyenne et consigne. Si le pilotage est autorisé, elle propose le même choix de modes que le sélecteur. La consigne reste en lecture seule.
+- **Ballon** est une entité native `water_heater` avec température moyenne et consigne. Si le pilotage est autorisé, elle propose le même choix de modes que le sélecteur. La consigne se règle en mode Manuel.
 
 ### Énergie électrique
 
@@ -76,7 +90,7 @@ Dans **Configurer**, active le pilotage si les valeurs concordent. Vérifie le r
 - **Mode** permet de choisir Manuel, Éco+ ou Programmation selon les modes disponibles. La programmation existante reste gérée dans Cozytouch.
 - **Boost** envoie Marche ou Arrêt si le ballon expose la commande binaire attendue.
 - Chaque commande vérifie l’appareil choisi, son modèle et la fonction demandée. Elle attend la réponse d’exécution du cloud avant de relire l’état. Le cloud peut encore afficher l’ancienne valeur pendant un cycle.
-- L’absence globale, les consignes en écriture et les commandes de radiateurs sont exclues.
+- L’absence globale et les commandes de radiateurs sont exclues.
 
 ## Une alerte quand la réserve descend
 
@@ -90,7 +104,7 @@ Choisis le capteur **Eau chaude restante** et une action, par exemple une notifi
 - **Capteur absent** — Laisse le ballon se reconnecter au Wi-Fi, puis recharge l’intégration pour découvrir les nouvelles mesures. Un capteur indisponible ne signifie pas que la réserve est vide.
 - **Commande non confirmée** — Vérifie d’abord l’application. Une commande dont la réponse a expiré peut avoir abouti. Elle n’est jamais renvoyée automatiquement.
 - **Connexion** — Les identifiants Cozytouch sont stockés dans l’entrée de configuration Home Assistant pour renouveler la session. Protège cette configuration et ses sauvegardes. Une réponse de découverte peut inclure tous les appareils du compte. L’intégration filtre cette réponse localement.
-- **Signaler un souci** — Depuis la fiche de l’intégration, télécharge les diagnostics. Le fichier contient uniquement le modèle, les numéros de capacités et les indicateurs de connexion et de pilotage. Relis-le avant partage. Ne joins jamais de sauvegarde HA, de journal complet ni d’identifiants.
+- **Signaler un souci** — Depuis la fiche de l’intégration, télécharge les diagnostics. Les diagnostics incluent désormais les horaires personnels. Ne les publie pas sur GitHub. Relis-le avant partage. Ne joins jamais de sauvegarde HA, de journal complet ni d’identifiants.
 - **Retirer le composant** — Supprime l’entrée Atlantic Aquéo, puis le téléchargement HACS ou le dossier `atlantic_aqueo` et redémarre. Les entrées Overkiz restent en place.
 
 ## Développement

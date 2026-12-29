@@ -1,9 +1,10 @@
-"""Native water heater with optional mode changes only."""
+"""Native water heater with manual temperature control."""
 
 from homeassistant.components.water_heater import (
     WaterHeaterEntity,
     WaterHeaterEntityFeature,
 )
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
 from .api import number
@@ -21,6 +22,28 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class Heater(Entity, WaterHeaterEntity):
     _attr_temperature_unit = "°C"
 
+    _attr_target_temperature_step = 1
+
+    @property
+    def min_temp(self):
+        return (self.coordinator.data.limits or (50, 65))[0]
+
+    @property
+    def max_temp(self):
+        return (self.coordinator.data.limits or (50, 65))[1]
+
+    async def async_set_temperature(self, **kwargs):
+        temp = number(kwargs.get("temperature"))
+        if (
+            temp is None
+            or not temp.is_integer()
+            or not self.min_temp <= temp <= self.max_temp
+        ):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="blocked"
+            )
+        await self.coordinator.send(231, str(int(temp)))
+
     @property
     def extra_state_attributes(self):
         registry = er.async_get(self.hass)
@@ -37,17 +60,25 @@ class Heater(Entity, WaterHeaterEntity):
                 )
                 if eid:
                     links[key] = eid
-        return {"aqueo_entities": links, "aqueo_control": self.coordinator.control}
+        attrs = {"aqueo_entities": links, "aqueo_control": self.coordinator.control}
+        for cap, key in [(105907, "requested_percent"), (105906, "applied_percent")]:
+            val = number(self.coordinator.data.caps.get(cap))
+            if val is not None and 0 <= val <= 100:
+                attrs[key] = val
+        return attrs
 
     @property
     def supported_features(self):
+        features = WaterHeaterEntityFeature(0)
+        if self.coordinator.control and self.coordinator.data.adjustable:
+            features |= WaterHeaterEntityFeature.TARGET_TEMPERATURE
         if (
             self.coordinator.control
             and self.current_operation in self.operation_list
             and len(self.operation_list) > 1
         ):
-            return WaterHeaterEntityFeature.OPERATION_MODE
-        return WaterHeaterEntityFeature(0)
+            features |= WaterHeaterEntityFeature.OPERATION_MODE
+        return features
 
     @property
     def current_temperature(self):

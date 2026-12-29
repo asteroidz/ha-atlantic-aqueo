@@ -1,5 +1,14 @@
 # Historique
 
+## 0.4.1 · Diagnostic des plages personnalisées
+
+- Export ciblé en lecture seule des champs horaires du ballon sélectionné. Ne pas publier le diagnostic.
+
+## 0.4.0 · Consigne manuelle
+
+- Curseur avec validation, action native et relecture du mode avant écriture.
+- Pourcentages demandé et appliqué distincts de la réserve.
+
 ## 0.3.0 · Carte Lovelace intégrée
 
 - Enregistrement du module avec Home Assistant, sélection visuelle du ballon et découverte des entités associées.
