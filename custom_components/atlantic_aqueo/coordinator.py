@@ -26,7 +26,7 @@ class Coordinator(DataUpdateCoordinator[Tank]):
             name=DOMAIN,
             config_entry=entry,
             update_interval=timedelta(seconds=120),
-            always_update=False,
+            always_update=True,
         )
         self.client = Client(
             async_get_clientsession(hass),

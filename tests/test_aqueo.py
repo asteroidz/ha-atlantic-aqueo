@@ -257,3 +257,85 @@ async def test_correct_account_required(hass, enable_custom_integrations):
         )
         r = await flow.async_configure(r["flow_id"], CREDS)
         assert r["reason"] == "no_tank"
+
+
+MORNING = {
+    87: "3",
+    231: "65",
+    264: "64.7",
+    265: "62.8",
+    266: "64",
+    267: "12.97",
+    278: "0",
+    280: "10",
+    59: "18000",
+    293: "5",
+}
+
+
+def test_measurements():
+    from custom_components.atlantic_aqueo.estimates import (
+        heating,
+        increment,
+        mean,
+        minutes,
+        stored,
+    )
+
+    assert round(mean(MORNING), 1) == 63.8
+    assert stored(MORNING) == pytest.approx(12.52, abs=0.02)
+    assert minutes(MORNING) is None
+    assert heating(MORNING) is False
+    assert heating({}) is None
+    assert mean({264: 21, 265: 25}) is None
+    assert minutes({**MORNING, 264: 28.8, 265: 28, 266: 29.9, 278: 2100}) == 240
+    assert increment(2100, 120) == pytest.approx(0.07)
+    assert increment(2100, 420) == 0
+
+
+async def test_morning(hass, enable_custom_integrations):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={**CREDS, DEVICE: 23},
+        unique_id="23",
+        options={CONTROL: True},
+    )
+    entry.add_to_hass(hass)
+    with (
+        patch.object(Client, "tanks", return_value=discover(setup(MORNING))) as fetch,
+        patch.object(Client, "command") as send,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        reg = er.async_get(hass)
+
+        def entity(domain, key):
+            return reg.async_get_entity_id(domain, DOMAIN, "23_" + key)
+
+        def sensor(key):
+            return hass.states.get(entity("sensor", key)).state
+
+        assert float(sensor("probe_mean")) == 63.8
+        assert float(sensor("average")) == 12.97
+        assert float(sensor("stored")) == pytest.approx(12.52, abs=0.02)
+        assert float(sensor("atlantic_counter_59")) == 18
+        assert hass.states.get(entity("binary_sensor", "heating")).state == "off"
+        heater = entity("water_heater", "tank")
+        assert hass.states.get(heater).state == "eco_plus"
+        await hass.services.async_call(
+            "water_heater",
+            "set_operation_mode",
+            {"entity_id": heater, "operation_mode": "manual"},
+            blocking=True,
+        )
+        send.assert_awaited_once_with(23, 87, "0")
+        fetch.return_value = discover(setup({**MORNING, 278: 2100}))
+        with patch("custom_components.atlantic_aqueo.sensor.time") as clock:
+            clock.monotonic.side_effect = [1000, 1120]
+            await entry.runtime_data.async_refresh()
+            await entry.runtime_data.async_refresh()
+        assert float(sensor("estimated_energy")) == pytest.approx(0.07)
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        assert float(sensor("estimated_energy")) == pytest.approx(0.07)
+        assert await hass.config_entries.async_unload(entry.entry_id)

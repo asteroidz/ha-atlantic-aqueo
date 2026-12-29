@@ -67,7 +67,7 @@
         "name": "Température centrale"
       },
       "average": {
-        "name": "Température moyenne"
+        "name": "Moyenne Atlantic"
       },
       "bottom": {
         "name": "Température basse"
@@ -97,6 +97,21 @@
           "eco_plus": "Éco+",
           "program": "Programmation"
         }
+      },
+      "probe_mean": {
+        "name": "Moyenne des trois sondes"
+      },
+      "stored": {
+        "name": "Énergie thermique stockée estimée"
+      },
+      "remaining": {
+        "name": "Temps restant estimé en chauffe"
+      },
+      "estimated_energy": {
+        "name": "Consommation électrique estimée"
+      },
+      "atlantic_counter": {
+        "name": "Compteur Atlantic à vérifier"
       }
     },
     "binary_sensor": {
@@ -118,6 +133,16 @@
     "select": {
       "program": {
         "name": "Mode du ballon",
+        "state": {
+          "manual": "Manuel",
+          "eco_plus": "Éco+",
+          "program": "Programmation"
+        }
+      }
+    },
+    "water_heater": {
+      "tank": {
+        "name": "Ballon",
         "state": {
           "manual": "Manuel",
           "eco_plus": "Éco+",

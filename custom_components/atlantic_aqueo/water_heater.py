@@ -1,0 +1,55 @@
+"""Native water heater with optional mode changes only."""
+
+from homeassistant.components.water_heater import (
+    WaterHeaterEntity,
+    WaterHeaterEntityFeature,
+)
+
+from .api import number
+from .const import MODES
+from .coordinator import Entity
+from .estimates import mean, temperature
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    c = entry.runtime_data
+    if 87 in c.data.caps:
+        async_add_entities([Heater(c, "tank", "mdi:water-boiler")])
+
+
+class Heater(Entity, WaterHeaterEntity):
+    _attr_temperature_unit = "°C"
+
+    @property
+    def supported_features(self):
+        if (
+            self.coordinator.control
+            and self.current_operation in self.operation_list
+            and len(self.operation_list) > 1
+        ):
+            return WaterHeaterEntityFeature.OPERATION_MODE
+        return WaterHeaterEntityFeature(0)
+
+    @property
+    def current_temperature(self):
+        t = mean(self.coordinator.data.caps)
+        return None if t is None else round(t, 1)
+
+    @property
+    def target_temperature(self):
+        return temperature(self.coordinator.data.caps, 231)
+
+    @property
+    def operation_list(self):
+        return list(self.coordinator.data.modes.values())
+
+    @property
+    def current_operation(self):
+        return MODES.get(number(self.coordinator.data.caps.get(87)))
+
+    async def async_set_operation_mode(self, operation_mode):
+        if operation_mode not in self.operation_list:
+            raise ValueError(operation_mode)
+        await self.coordinator.send(
+            87, next(str(k) for k, v in MODES.items() if v == operation_mode)
+        )

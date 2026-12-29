@@ -67,7 +67,7 @@
         "name": "Middle temperature"
       },
       "average": {
-        "name": "Average temperature"
+        "name": "Atlantic average"
       },
       "bottom": {
         "name": "Bottom temperature"
@@ -97,6 +97,21 @@
           "eco_plus": "Eco+",
           "program": "Schedule"
         }
+      },
+      "probe_mean": {
+        "name": "Three-probe mean"
+      },
+      "stored": {
+        "name": "Estimated stored heat"
+      },
+      "remaining": {
+        "name": "Estimated time remaining while heating"
+      },
+      "estimated_energy": {
+        "name": "Estimated electrical consumption"
+      },
+      "atlantic_counter": {
+        "name": "Atlantic counter to verify"
       }
     },
     "binary_sensor": {
@@ -118,6 +133,16 @@
     "select": {
       "program": {
         "name": "Tank mode",
+        "state": {
+          "manual": "Manual",
+          "eco_plus": "Eco+",
+          "program": "Schedule"
+        }
+      }
+    },
+    "water_heater": {
+      "tank": {
+        "name": "Tank",
         "state": {
           "manual": "Manual",
           "eco_plus": "Eco+",

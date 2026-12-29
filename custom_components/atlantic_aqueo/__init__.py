@@ -4,7 +4,13 @@ from homeassistant.const import Platform
 
 from .coordinator import Coordinator
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SELECT, Platform.SWITCH]
+PLATFORMS = [
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.SELECT,
+    Platform.SWITCH,
+    Platform.WATER_HEATER,
+]
 
 
 async def async_setup_entry(hass, entry):

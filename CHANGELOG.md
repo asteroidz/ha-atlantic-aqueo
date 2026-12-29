@@ -1,5 +1,14 @@
 # Historique
 
+## 0.2.0 · Suivi de la chauffe
+
+- Moyenne locale des trois sondes, mesure Atlantic conservée en diagnostic.
+- État de chauffe déduit de la puissance si le champ 256 manque.
+- Cumul électrique local avec restauration, mesure 59 en diagnostic.
+- Durée restante théorique, chaleur stockée et douches affichées sans décimales.
+- Entité water_heater avec pilotage des modes selon les permissions existantes.
+- Tests avec relevés représentatifs de début et fin de chauffe et rechargement de l’intégration.
+
 ## 0.1.0 · Première version expérimentale
 
 - Connexion à Cozytouch, sélection d’un Aquéo 200 L et reconnexion depuis Home Assistant.

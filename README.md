@@ -7,7 +7,7 @@
 
 **Combien de douches reste-t-il avant la prochaine chauffe ?** Cette intégration affiche les mesures que Cozytouch transmet pour l’Aquéo vertical mural 200 L, référence **154117**, modèle réseau **391**. Elle utilise le Wi-Fi du ballon et le cloud Atlantic. La première connexion se fait en lecture seule.
 
-Version **0.1.0 expérimentale** · Interface française et anglaise · Tests avec réponses simulées · Aucun essai sur ballon physique à ce stade.
+Version **0.2.0 expérimentale** · Interface française et anglaise · Tests avec réponses simulées · Lecture confirmée sur un appareil en v0.1.0. Les nouveautés de la v0.2.0 restent à valider sur matériel.
 
 ## Installation
 
@@ -32,7 +32,21 @@ Home Assistant **2026.2** ou plus récent et un ballon déjà visible dans l’a
 | Suivre l’électricité | Puissance estimée en W et un compteur en kWh | 278 et premier compteur déclaré parmi 298, 45, 60, 46 |
 | Vérifier le réseau | Signal Wi-Fi en dB | 179 |
 
-Les litres à 40 °C représentent le volume d’eau mitigée. Il peut dépasser les 200 L de la cuve. L’intégration n’invente aucune mesure quand une sonde manque. Pour le tableau de bord **Énergie**, vérifie d’abord que le compteur augmente comme prévu et correspond au ballon dans Cozytouch. Le compteur est converti de Wh en kWh. L’intégration ne lit aucun total à l’échelle du logement.
+### Nouveautés de la v0.2.0
+
+Pour mettre à jour, conserve ton entrée et ses options. Télécharge la nouvelle version dans HACS ou remplace uniquement le dossier `custom_components/atlantic_aqueo`, puis redémarre Home Assistant. Les identifiants uniques existants restent identiques. Une automatisation utilisant l'ancienne moyenne continue donc de lire la valeur Atlantic. Choisis explicitement **Moyenne des trois sondes** pour changer de source.
+
+- **Moyenne des trois sondes** utilise les valeurs basse, centrale et haute à poids égaux. Si une sonde manque, la moyenne reste inconnue. La mesure Atlantic 267 reste visible dans les diagnostics.
+- **Chauffe** utilise 256 si présent, sinon un seuil de 100 W sur 278, choisi pour la résistance de ce modèle. Il peut exister un délai de remontée du cloud.
+- **Temps restant estimé en chauffe** donne les minutes théoriques jusqu’à la consigne à puissance constante. Il reste inconnu hors chauffe. Les pertes, les soutirages et les décisions du mode Éco+ peuvent modifier le résultat.
+- **Énergie thermique stockée estimée** vaut 0,2326 kWh par degré entre la moyenne et l’arrivée froide pour 200 L. Cette approximation ne représente pas une consommation électrique. Les litres à 40 °C correspondent au volume mitigé, qui peut dépasser 200 L.
+- **Ballon** est une entité native `water_heater` avec température moyenne et consigne. Si le pilotage est autorisé, elle propose le même choix de modes que le sélecteur. La consigne reste en lecture seule.
+
+### Énergie électrique
+
+Dans le tableau de bord Énergie, rubrique appareils individuels, sélectionne uniquement **Consommation électrique estimée**. Le capteur cumule la puissance 278 entre deux relevés, en utilisant la valeur du début de chaque intervalle. Il démarre à zéro à la première installation de la v0.2.0, sans reconstituer la veille. Le dernier total enregistré est restauré après redémarrage. Les périodes indisponibles et les intervalles supérieurs à cinq minutes sont ignorés. Une panne, une mesure figée ou un changement de chauffe entre deux lectures peut fausser le total.
+
+La valeur 59 est affichée séparément en diagnostic selon l’hypothèse Wh → kWh du projet communautaire. Son unité et son évolution restent à vérifier sur l’Aquéo. Les anciens compteurs 298, 45, 60 ou 46 restent disponibles si présents. Ne cumule pas deux mesures du même appareil.
 
 ### Pilotage facultatif
 
